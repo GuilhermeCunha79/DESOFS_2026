@@ -1,0 +1,16 @@
+package com.desofs.project.document.services;
+
+import com.desofs.project.document.dtos.DocumentDto;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.util.List;
+import java.util.UUID;
+
+public interface IDocumentService {
+    DocumentDto upload(MultipartFile file, String username, UUID departmentId) throws IOException;
+    DocumentDto getDocument(UUID id, String username);
+    List<DocumentDto> listDocuments(String username);
+    DocumentDto replaceDocument(UUID id, MultipartFile file, String username) throws IOException;
+    void deleteDocument(UUID id, String username) throws IOException;
+}

@@ -1,0 +1,261 @@
+package com.desofs.project.document.services;
+
+import com.desofs.project.audit.services.IAuditService;
+import com.desofs.project.department.model.Department;
+import com.desofs.project.department.repositories.DepartmentRepository;
+import com.desofs.project.document.dtos.DocumentDto;
+import com.desofs.project.document.mapper.DocumentDtoMapper;
+import com.desofs.project.document.model.Document;
+import com.desofs.project.document.repositories.DocumentRepository;
+import com.desofs.project.infrastructure.filesystem.FileStorageService;
+import com.desofs.project.user.model.Role;
+import com.desofs.project.user.model.User;
+import com.desofs.project.user.repositories.UserRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.nio.file.Paths;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class DocumentService implements IDocumentService {
+
+    private final DocumentRepository documentRepository;
+    private final UserRepository userRepository;
+    private final DepartmentRepository departmentRepository;
+    private final FileStorageService fileStorageService;
+    private final IAuditService auditService;
+    private final DocumentDtoMapper documentDtoMapper;
+
+    @Value("${app.file-storage.path:./uploads}")
+    private String storagePath;
+
+    @Override
+    @Transactional
+    public DocumentDto upload(MultipartFile file, String username, UUID departmentId) throws IOException {
+        if (file.isEmpty()) {
+            throw new IllegalArgumentException("File must not be empty");
+        }
+        User owner = userRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + username));
+
+        Department department = resolveUploadDepartment(owner, departmentId);
+
+        String userDir = storagePath + "/" + owner.getId();
+        fileStorageService.createStorageDirectory(userDir);
+
+        String originalFilename = sanitizeFilename(file.getOriginalFilename());
+        String storedFilename = UUID.randomUUID() + "_" + originalFilename;
+        String filepath = fileStorageService.storeFile(userDir, storedFilename, file.getBytes());
+
+        Document document = Document.builder()
+                .filename(originalFilename)
+                .filepath(filepath)
+                .contentType(file.getContentType())
+                .size(file.getSize())
+                .owner(owner)
+                .department(department)
+                .build();
+
+        Document saved = documentRepository.save(document);
+        auditService.log("UPLOAD", "Document", saved.getId().toString(), owner.getId(),
+                "File uploaded: " + originalFilename);
+        return documentDtoMapper.toDto(saved);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public DocumentDto getDocument(UUID id, String username) {
+        Document document = documentRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Document not found: " + id));
+
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + username));
+
+        if (!canAccessDocument(user, document)) {
+            throw new SecurityException("Access denied");
+        }
+
+        return documentDtoMapper.toDto(document);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<DocumentDto> listDocuments(String username) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + username));
+
+        List<Document> documents = documentRepository.findAll().stream()
+                .filter(document -> canAccessDocument(user, document))
+                .toList();
+
+        return documents.stream().map(documentDtoMapper::toDto).collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional
+    public DocumentDto replaceDocument(UUID id, MultipartFile file, String username) throws IOException {
+        if (file.isEmpty()) {
+            throw new IllegalArgumentException("File must not be empty");
+        }
+
+        Document document = documentRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Document not found: " + id));
+
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + username));
+
+        if (!canReplaceDocument(user, document)) {
+            throw new SecurityException("Access denied");
+        }
+
+        String originalFilename = sanitizeFilename(file.getOriginalFilename());
+        String storedFilename = UUID.randomUUID() + "_" + originalFilename;
+        var parentPath = Paths.get(document.getFilepath()).getParent();
+        if (parentPath == null) {
+            throw new IllegalArgumentException("Invalid document path");
+        }
+        String directory = parentPath.toString();
+        String filepath = fileStorageService.storeFile(directory, storedFilename, file.getBytes());
+
+        fileStorageService.deleteFile(document.getFilepath());
+
+        document.setFilename(originalFilename);
+        document.setFilepath(filepath);
+        document.setContentType(file.getContentType());
+        document.setSize(file.getSize());
+
+        Document saved = documentRepository.save(document);
+        auditService.log("REPLACE", "Document", saved.getId().toString(), user.getId(),
+                "Document replaced: " + originalFilename);
+
+        return documentDtoMapper.toDto(saved);
+    }
+
+    @Override
+    @Transactional
+    public void deleteDocument(UUID id, String username) throws IOException {
+        Document document = documentRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Document not found: " + id));
+
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + username));
+
+        if (!canDeleteDocument(user, document)) {
+            throw new SecurityException("Access denied");
+        }
+
+        fileStorageService.deleteFile(document.getFilepath());
+        documentRepository.delete(document);
+        auditService.log("DELETE", "Document", id.toString(), user.getId(),
+                "Document deleted: " + document.getFilename());
+    }
+
+    private Department resolveUploadDepartment(User owner, UUID departmentId) {
+        if (departmentId == null) {
+            if (owner.getRole() == Role.MANAGER) {
+                throw new SecurityException("Managers must upload files into departments they created");
+            }
+            return null;
+        }
+
+        Department department = departmentRepository.findById(departmentId)
+                .orElseThrow(() -> new IllegalArgumentException("Department not found: " + departmentId));
+
+        if (owner.getRole() == Role.ADMIN) {
+            return department;
+        }
+
+        if (owner.getRole() == Role.MANAGER) {
+            boolean isDepartmentManager = department.getManagers().stream()
+                    .anyMatch(manager -> manager.getId().equals(owner.getId()));
+            boolean belongsToDepartment = owner.getDepartments().stream()
+                    .anyMatch(dept -> dept.getId().equals(department.getId()));
+            if (!isDepartmentManager && !belongsToDepartment) {
+                throw new SecurityException("Access denied");
+            }
+            return department;
+        }
+
+        boolean isMember = owner.getDepartments().stream().anyMatch(d -> d.getId().equals(department.getId()));
+        if (!isMember) {
+            throw new SecurityException("Users can only upload to departments they belong to");
+        }
+
+        return department;
+    }
+
+    private boolean canAccessDocument(User user, Document document) {
+        if (user.getRole() == Role.ADMIN) {
+            return true;
+        }
+
+        if (document.getOwner().getId().equals(user.getId())) {
+            return true;
+        }
+
+        if (user.getRole() == Role.USER) {
+            return false;
+        }
+
+        Department department = document.getDepartment();
+        if (department == null) {
+            return document.getOwner().getId().equals(user.getId());
+        }
+
+        boolean isDepartmentManager = department.getManagers().stream()
+                .anyMatch(manager -> manager.getId().equals(user.getId()));
+        boolean belongsToDepartment = user.getDepartments().stream()
+                .anyMatch(dept -> dept.getId().equals(department.getId()));
+
+        return isDepartmentManager || belongsToDepartment;
+    }
+
+    private boolean canReplaceDocument(User user, Document document) {
+        if (user.getRole() == Role.ADMIN) {
+            return true;
+        }
+
+        if (document.getOwner().getId().equals(user.getId())) {
+            return true;
+        }
+
+        if (user.getRole() != Role.MANAGER || document.getDepartment() == null) {
+            return false;
+        }
+
+        return document.getDepartment().getManagers().stream()
+                .anyMatch(manager -> manager.getId().equals(user.getId()));
+    }
+
+    private boolean canDeleteDocument(User user, Document document) {
+        if (user.getRole() == Role.ADMIN) {
+            return true;
+        }
+        if (document.getOwner().getId().equals(user.getId())) {
+            return true;
+        }
+        return canAccessDocument(user, document);
+    }
+
+    private static final int MAX_FILENAME_LENGTH = 200;
+
+    private String sanitizeFilename(String filename) {
+        if (filename == null || filename.isBlank()) {
+            return "unnamed";
+        }
+        String name = Paths.get(filename).getFileName().toString();
+        name = name.replaceAll("[^a-zA-Z0-9._\\-]", "_");
+        if (name.length() > MAX_FILENAME_LENGTH) {
+            name = name.substring(0, MAX_FILENAME_LENGTH);
+        }
+        return name.isBlank() ? "unnamed" : name;
+    }
+}
