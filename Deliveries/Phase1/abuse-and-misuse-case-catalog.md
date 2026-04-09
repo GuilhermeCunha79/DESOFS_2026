@@ -1,13 +1,6 @@
 # Phase 1 - Abuse and Misuse Case Catalog
 
-## 1. Scope and Method
-This document isolates the Abuse and Misuse Case Catalog from the Phase 1 requirements package.
-
-Design scope:
-- Aggregates: User, Document, Department, Audit.
-- Roles: ADMIN, MANAGER, USER.
-
-## 2. Abuse and Misuse Case Catalog
+## 1. Abuse and Misuse Case Catalog
 
 | ID | Type | Case | Threat Actor | Explanation | Planned Mitigation Direction | Planned Verification |
 |---|---|---|---|---|---|---|
