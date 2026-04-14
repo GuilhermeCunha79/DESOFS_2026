@@ -41,10 +41,10 @@ Security boundaries:
 | Control ID | Planned Control | Related Requirements |
 |---|---|---|
 | C-001 | Authenticated-by-default API security boundary | SR-004, NFR-001 |
-| C-002 | Verified token parsing and identity context establishment | SR-003, SR-004 |
-| C-003 | Secret strength validation and lifecycle policy | SR-002 |
+| C-002 | Verified token parsing and identity context establishment | FR-002, SR-003, SR-004 |
+| C-003 | Secret strength validation policy | SR-002 |
 | C-004 | Adaptive password hashing | SR-001 |
-| C-005 | Server-side role assignment guardrails | SR-011 |
+| C-005 | Server-side role assignment guardrails | FR-001, SR-011 |
 | C-006 | Object-level user authorization policy | FR-003, FR-004, SR-005 |
 | C-007 | Department governance authorization policy | FR-006, SR-005 |
 | C-008 | Department-aware document upload authorization | FR-007, SR-005 |
@@ -54,12 +54,13 @@ Security boundaries:
 | C-012 | Boundary input validation and domain constraints | SR-008 |
 | C-013 | Safe generic auth/error response contract | SR-009 |
 | C-014 | Mandatory audit records for sensitive actions | FR-010, SR-010 |
-| C-015 | Identifier and persistence integrity constraints | SR-012, SR-013, NFR-003 |
+| C-015 | Identifier and persistence integrity constraints | SR-012, SR-013 |
 | C-016 | Versioned migration strategy | NFR-003 |
 | C-017 | CI security automation gate | NFR-004 |
 | C-018 | Least-privilege runtime deployment profile | NFR-005 |
 | C-019 | Response data minimization policy (no internal paths) | NFR-006 |
 | C-020 | Parameterized and ORM-safe persistence query policy | SR-014 |
+| C-021 | Secure privileged-bootstrap process controls | FR-011 |
 
 ## 4. Design Decision Records (DDR)
 
