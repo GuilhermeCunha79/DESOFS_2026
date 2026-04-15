@@ -1,6 +1,6 @@
-# Phase 1 - Threat Model and Risk Register
+# Phase 1 - Threat Models Overview
 
-## 1. Objective and Method
+## 1. Method
 This threat model identifies design-stage risks before implementation.
 
 Method:
