@@ -11,7 +11,7 @@
     "diagrams": [
       {
         "id": 0,
-        "title": "POST /api/departments - Implemented Create Flow",
+        "title": "POST /api/auth/login endpoint - Login User",
         "version": "2.6.0",
         "diagramType": "STRIDE",
         "thumbnail": "./public/content/images/thumbnail.stride.jpg",

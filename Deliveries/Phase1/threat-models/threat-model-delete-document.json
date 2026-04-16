@@ -11,7 +11,7 @@
     "diagrams": [
       {
         "id": 0,
-        "title": "POST /api/departments - Implemented Create Flow",
+        "title": "DELETE /api/documents/{id} - Delete Documents",
         "version": "2.6.0",
         "diagramType": "STRIDE",
         "thumbnail": "./public/content/images/thumbnail.stride.jpg",
