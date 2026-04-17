@@ -1,9 +1,9 @@
 {
   "version": "2.6.0",
   "summary": {
-    "title": "POST /api/auth/login - Implemented Login Flow",
-    "owner": "DESOFS",
-    "description": "STRIDE model aligned to the implemented REST API POST /api/auth/login endpoint.",
+    "title": "POST Login DFD",
+    "owner": "",
+    "description": "O paint do WindowsXP consegue ser melhor do que esta ferramenta..",
     "id": 0
   },
   "detail": {
@@ -11,19 +11,20 @@
     "diagrams": [
       {
         "id": 0,
-        "title": "POST /api/auth/login endpoint - Login User",
-        "version": "2.6.0",
+        "title": "POST Login DFD",
         "diagramType": "STRIDE",
+        "placeholder": "New STRIDE diagram description",
         "thumbnail": "./public/content/images/thumbnail.stride.jpg",
+        "version": "2.6.0",
         "cells": [
           {
             "position": {
-              "x": 0,
-              "y": -30
+              "x": 10,
+              "y": 105
             },
             "size": {
-              "width": 180,
-              "height": 100
+              "width": 140,
+              "height": 70
             },
             "attrs": {
               "text": {
@@ -104,51 +105,44 @@
               "items": [
                 {
                   "group": "top",
-                  "id": "gd6cb4b0-8b9f-4a02-9e9b-a31f87b8e001"
+                  "id": "cac1d342-abd7-4286-948a-60dded949c28"
                 },
                 {
                   "group": "right",
-                  "id": "gd6cb4b0-8b9f-4a02-9e9b-a31f87b8e002"
+                  "id": "a6446c65-8552-4cf6-aede-d8c2e5bf97f2"
                 },
                 {
                   "group": "bottom",
-                  "id": "gd6cb4b0-8b9f-4a02-9e9b-a31f87b8e003"
+                  "id": "c848cebf-5d61-41db-a269-a7817cdbcc85"
                 },
                 {
                   "group": "left",
-                  "id": "gd6cb4b0-8b9f-4a02-9e9b-a31f87b8e004"
+                  "id": "c7fea60b-6286-46ad-b82c-d50a2eb1e0dc"
                 }
               ]
             },
-            "id": "gd6cb4b0-8b9f-4a02-9e9b-a31f87b8e010",
+            "id": "al-actor-client",
             "data": {
-              "name": "API Client",
-              "description": "Client submitting credentials to POST /api/auth/login.",
               "type": "tm.Actor",
-              "isTrustBoundary": false,
+              "name": "API Client",
+              "description": "",
               "outOfScope": false,
               "reasonOutOfScope": "",
-              "threats": [],
               "hasOpenThreats": false,
-              "providesAuthentication": false
+              "providesAuthentication": false,
+              "threats": []
             }
           },
           {
             "shape": "trust-boundary-curve",
-            "attrs": {
-              "line": {
-                "targetMarker": "",
-                "sourceMarker": ""
-              }
-            },
-            "width": 320,
-            "height": 210,
+            "width": 250,
+            "height": 160,
             "zIndex": 2,
             "connector": "smooth",
             "data": {
               "type": "tm.Boundary",
               "name": "Public API boundary",
-              "description": "External network ingress for login traffic.",
+              "description": "",
               "isTrustBoundary": true,
               "hasOpenThreats": false,
               "crossingFlows": [],
@@ -159,33 +153,30 @@
                 "attrs": {
                   "label": {
                     "text": "Trust Boundary"
-                  },
-                  "text": {
-                    "text": ""
                   }
                 }
               }
             ],
-            "id": "gd6cb4b0-8b9f-4a02-9e9b-a31f87b8e011",
+            "id": "al-boundary-public",
             "source": {
-              "x": 260,
-              "y": -20
+              "x": 230,
+              "y": 410
             },
             "target": {
-              "x": 570,
-              "y": 70
+              "x": 540,
+              "y": 80
             },
             "vertices": [
               {
-                "x": 370,
-                "y": 90
+                "x": 300,
+                "y": 310
               }
             ]
           },
           {
             "position": {
-              "x": 170,
-              "y": 190
+              "x": 470,
+              "y": 250
             },
             "size": {
               "width": 170,
@@ -193,123 +184,7 @@
             },
             "attrs": {
               "text": {
-                "text": "Auth\nController"
-              },
-              "body": {
-                "stroke": "#333333",
-                "strokeWidth": 1.5,
-                "strokeDasharray": null
-              }
-            },
-            "visible": true,
-            "shape": "process",
-            "zIndex": 3,
-            "ports": {
-              "groups": {
-                "top": {
-                  "position": "top",
-                  "attrs": {
-                    "circle": {
-                      "r": 4,
-                      "magnet": true,
-                      "stroke": "#5F95FF",
-                      "strokeWidth": 1,
-                      "fill": "#fff",
-                      "style": {
-                        "visibility": "hidden"
-                      }
-                    }
-                  }
-                },
-                "right": {
-                  "position": "right",
-                  "attrs": {
-                    "circle": {
-                      "r": 4,
-                      "magnet": true,
-                      "stroke": "#5F95FF",
-                      "strokeWidth": 1,
-                      "fill": "#fff",
-                      "style": {
-                        "visibility": "hidden"
-                      }
-                    }
-                  }
-                },
-                "bottom": {
-                  "position": "bottom",
-                  "attrs": {
-                    "circle": {
-                      "r": 4,
-                      "magnet": true,
-                      "stroke": "#5F95FF",
-                      "strokeWidth": 1,
-                      "fill": "#fff",
-                      "style": {
-                        "visibility": "hidden"
-                      }
-                    }
-                  }
-                },
-                "left": {
-                  "position": "left",
-                  "attrs": {
-                    "circle": {
-                      "r": 4,
-                      "magnet": true,
-                      "stroke": "#5F95FF",
-                      "strokeWidth": 1,
-                      "fill": "#fff",
-                      "style": {
-                        "visibility": "hidden"
-                      }
-                    }
-                  }
-                }
-              },
-              "items": [
-                {
-                  "group": "top",
-                  "id": "gd6cb4b0-8b9f-4a02-9e9b-a31f87b8e012"
-                },
-                {
-                  "group": "right",
-                  "id": "gd6cb4b0-8b9f-4a02-9e9b-a31f87b8e013"
-                },
-                {
-                  "group": "bottom",
-                  "id": "gd6cb4b0-8b9f-4a02-9e9b-a31f87b8e014"
-                },
-                {
-                  "group": "left",
-                  "id": "gd6cb4b0-8b9f-4a02-9e9b-a31f87b8e015"
-                }
-              ]
-            },
-            "id": "gd6cb4b0-8b9f-4a02-9e9b-a31f87b8e020",
-            "data": {
-              "name": "AuthController\nPOST /api/auth/login",
-              "description": "Receives login DTO and maps authentication errors to generic responses.",
-              "type": "tm.Process",
-              "isTrustBoundary": false,
-              "outOfScope": false,
-              "reasonOutOfScope": "",
-              "threats": [],
-              "hasOpenThreats": false
-            }
-          },
-          {
-            "position": {
-              "x": 320,
-              "y": -60
-            },
-            "size": {
-              "width": 180,
-              "height": 120
-            },
-            "attrs": {
-              "text": {
-                "text": "Auth\nService"
+                "text": "Backend API"
               },
               "body": {
                 "stroke": "#333333",
@@ -386,61 +261,58 @@
               "items": [
                 {
                   "group": "top",
-                  "id": "gd6cb4b0-8b9f-4a02-9e9b-a31f87b8e016"
+                  "id": "e1ad9813-8c77-4d38-a277-2232283dc418"
                 },
                 {
                   "group": "right",
-                  "id": "gd6cb4b0-8b9f-4a02-9e9b-a31f87b8e017"
+                  "id": "7efe5b14-fb46-483e-a762-3a1d3d83b3b0"
                 },
                 {
                   "group": "bottom",
-                  "id": "gd6cb4b0-8b9f-4a02-9e9b-a31f87b8e018"
+                  "id": "19079f8d-f85a-4cb0-a9ab-6ba9942236c8"
                 },
                 {
                   "group": "left",
-                  "id": "gd6cb4b0-8b9f-4a02-9e9b-a31f87b8e019"
+                  "id": "9734c4c9-9632-488b-bd1f-54abc4bca9c0"
                 }
               ]
             },
-            "id": "gd6cb4b0-8b9f-4a02-9e9b-a31f87b8e021",
+            "id": "al-process-auth-controller",
             "data": {
-              "name": "AuthService",
-              "description": "Validates credentials, enforces throttle policy, and issues JWT token.",
               "type": "tm.Process",
-              "isTrustBoundary": false,
+              "name": "Backend API",
+              "description": "",
               "outOfScope": false,
               "reasonOutOfScope": "",
-              "threats": [],
               "hasOpenThreats": false,
-              "handlesCardPayment": null,
-              "handlesGoodsOrServices": null,
-              "isWebApplication": null
+              "handlesCardPayment": false,
+              "handlesGoodsOrServices": false,
+              "isWebApplication": false,
+              "privilegeLevel": "",
+              "threats": []
             }
           },
           {
             "position": {
-              "x": 640,
-              "y": 90
+              "x": 780,
+              "y": 170
             },
             "size": {
-              "width": 150,
+              "width": 140,
               "height": 110
             },
             "attrs": {
               "text": {
-                "text": "User DB"
+                "text": "AuthManager"
               },
-              "topLine": {
-                "strokeWidth": 1.5,
-                "strokeDasharray": null
-              },
-              "bottomLine": {
+              "body": {
+                "stroke": "#333333",
                 "strokeWidth": 1.5,
                 "strokeDasharray": null
               }
             },
             "visible": true,
-            "shape": "store",
+            "shape": "process",
             "zIndex": 5,
             "ports": {
               "groups": {
@@ -508,63 +380,59 @@
               "items": [
                 {
                   "group": "top",
-                  "id": "gd6cb4b0-8b9f-4a02-9e9b-a31f87b8e022"
+                  "id": "2e895719-54f9-43ca-b4f3-e7ed4355549a"
                 },
                 {
                   "group": "right",
-                  "id": "gd6cb4b0-8b9f-4a02-9e9b-a31f87b8e023"
+                  "id": "5498fa84-ed05-4ba6-9009-580ce818fc6f"
                 },
                 {
                   "group": "bottom",
-                  "id": "gd6cb4b0-8b9f-4a02-9e9b-a31f87b8e024"
+                  "id": "e9f5a98a-ffca-4833-89e7-62bae1065274"
                 },
                 {
                   "group": "left",
-                  "id": "gd6cb4b0-8b9f-4a02-9e9b-a31f87b8e025"
+                  "id": "9575da7e-dd62-408e-8847-2b371e010bf0"
                 }
               ]
             },
-            "id": "gd6cb4b0-8b9f-4a02-9e9b-a31f87b8e030",
+            "id": "al-process-auth-manager",
             "data": {
-              "name": "User DB",
-              "description": "Relational store for users and password hashes.",
-              "type": "tm.Store",
-              "isTrustBoundary": false,
+              "type": "tm.Process",
+              "name": "AuthManager",
+              "description": "",
               "outOfScope": false,
               "reasonOutOfScope": "",
-              "threats": [],
               "hasOpenThreats": false,
-              "isALog": false,
-              "storesCredentials": true,
-              "isEncrypted": false,
-              "isSigned": false
+              "handlesCardPayment": false,
+              "handlesGoodsOrServices": false,
+              "isWebApplication": false,
+              "privilegeLevel": "",
+              "threats": []
             }
           },
           {
             "position": {
-              "x": 660,
-              "y": 290
+              "x": 820,
+              "y": 350
             },
             "size": {
-              "width": 150,
-              "height": 110
+              "width": 170,
+              "height": 90
             },
             "attrs": {
               "text": {
-                "text": "Audit Log Store"
+                "text": "Generate JWT Token"
               },
-              "topLine": {
-                "strokeWidth": 1.5,
-                "strokeDasharray": null
-              },
-              "bottomLine": {
+              "body": {
+                "stroke": "#333333",
                 "strokeWidth": 1.5,
                 "strokeDasharray": null
               }
             },
             "visible": true,
-            "shape": "store",
-            "zIndex": 6,
+            "shape": "process",
+            "zIndex": 8,
             "ports": {
               "groups": {
                 "top": {
@@ -631,36 +499,158 @@
               "items": [
                 {
                   "group": "top",
-                  "id": "gd6cb4b0-8b9f-4a02-9e9b-a31f87b8e026"
+                  "id": "6dd29dd9-e73f-44c9-b66f-11adc8f75503"
                 },
                 {
                   "group": "right",
-                  "id": "gd6cb4b0-8b9f-4a02-9e9b-a31f87b8e027"
+                  "id": "45afc9d0-add3-4256-8c61-0ac5697bf666"
                 },
                 {
                   "group": "bottom",
-                  "id": "gd6cb4b0-8b9f-4a02-9e9b-a31f87b8e028"
+                  "id": "45533276-27ed-43fb-b1d6-666b9b12f2f0"
                 },
                 {
                   "group": "left",
-                  "id": "gd6cb4b0-8b9f-4a02-9e9b-a31f87b8e029"
+                  "id": "34d5b17e-6f4c-4994-9e79-4202da07aa78"
                 }
               ]
             },
-            "id": "gd6cb4b0-8b9f-4a02-9e9b-a31f87b8e031",
+            "id": "al-process-jwt-service",
             "data": {
-              "name": "Audit Log Store",
-              "description": "Audit records for login attempts and outcomes.",
-              "type": "tm.Store",
-              "isTrustBoundary": false,
+              "type": "tm.Process",
+              "name": "Generate JWT Token",
+              "description": "",
               "outOfScope": false,
               "reasonOutOfScope": "",
-              "threats": [],
               "hasOpenThreats": false,
-              "isALog": true,
-              "storesCredentials": false,
+              "handlesCardPayment": false,
+              "handlesGoodsOrServices": false,
+              "isWebApplication": false,
+              "privilegeLevel": "",
+              "threats": []
+            }
+          },
+          {
+            "position": {
+              "x": 1030,
+              "y": 70
+            },
+            "size": {
+              "width": 150,
+              "height": 70
+            },
+            "attrs": {
+              "text": {
+                "text": "Database"
+              },
+              "topLine": {
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              },
+              "bottomLine": {
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "store",
+            "zIndex": 10,
+            "ports": {
+              "groups": {
+                "top": {
+                  "position": "top",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                },
+                "right": {
+                  "position": "right",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                },
+                "bottom": {
+                  "position": "bottom",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                },
+                "left": {
+                  "position": "left",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                }
+              },
+              "items": [
+                {
+                  "group": "top",
+                  "id": "df4d0848-3280-45f1-a328-f3ab46ba080c"
+                },
+                {
+                  "group": "right",
+                  "id": "42b01c38-ac11-4268-a800-c08c73c32262"
+                },
+                {
+                  "group": "bottom",
+                  "id": "75af7f88-dc56-458c-9d81-5314c1334a4f"
+                },
+                {
+                  "group": "left",
+                  "id": "62334072-2f61-436e-8627-d80ce7f256de"
+                }
+              ]
+            },
+            "id": "al-store-user-db",
+            "data": {
+              "type": "tm.Store",
+              "name": "Database",
+              "description": "",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isALog": false,
               "isEncrypted": false,
-              "isSigned": false
+              "isSigned": false,
+              "storesCredentials": true,
+              "storesInventory": false,
+              "threats": []
             }
           },
           {
@@ -668,7 +658,6 @@
             "attrs": {
               "line": {
                 "stroke": "#333333",
-                "strokeWidth": 2.5,
                 "targetMarker": {
                   "name": "block"
                 },
@@ -680,44 +669,86 @@
             },
             "width": 200,
             "height": 100,
-            "zIndex": 7,
+            "zIndex": 10,
             "connector": "smooth",
             "data": {
               "type": "tm.Flow",
-              "name": "HTTPS POST /api/auth/login",
-              "description": "Login request over public network.",
+              "name": "authed user",
+              "description": "",
               "outOfScope": false,
               "isTrustBoundary": false,
               "reasonOutOfScope": "",
               "hasOpenThreats": false,
               "isBidirectional": false,
-              "isEncrypted": true,
-              "isPublicNetwork": true,
-              "protocol": "HTTP/S",
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "",
               "threats": [],
               "trustBoundaryIds": []
             },
             "labels": [
-              {
-                "attrs": {
-                  "label": {
-                    "text": "HTTPS POST /api/auth/login"
-                  }
-                },
-                "position": 0.5
-              }
+              "authed user"
             ],
-            "id": "gd6cb4b0-8b9f-4a02-9e9b-a31f87b8e040",
+            "id": "1a9c45a4-87d2-49a1-8a1b-7413a61fe261",
             "source": {
-              "cell": "gd6cb4b0-8b9f-4a02-9e9b-a31f87b8e010"
+              "x": 800,
+              "y": 250
             },
             "target": {
-              "cell": "gd6cb4b0-8b9f-4a02-9e9b-a31f87b8e020"
+              "x": 600,
+              "y": 280
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": ""
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "credentials",
+              "description": "",
+              "outOfScope": false,
+              "isTrustBoundary": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "",
+              "threats": [],
+              "trustBoundaryIds": []
+            },
+            "labels": [
+              "credentials"
+            ],
+            "id": "831890ce-a421-4214-b615-1ecc81518b0f",
+            "source": {
+              "cell": "al-process-auth-controller",
+              "port": "e1ad9813-8c77-4d38-a277-2232283dc418"
+            },
+            "target": {
+              "cell": "al-process-auth-manager",
+              "port": "2e895719-54f9-43ca-b4f3-e7ed4355549a"
             },
             "vertices": [
               {
-                "x": 90,
-                "y": 150
+                "x": 670,
+                "y": 210
               }
             ]
           },
@@ -737,12 +768,12 @@
             },
             "width": 200,
             "height": 100,
-            "zIndex": 8,
+            "zIndex": 10,
             "connector": "smooth",
             "data": {
               "type": "tm.Flow",
-              "name": "Validated login DTO",
-              "description": "Controller forwards validated login payload to auth service.",
+              "name": "Checks if user exists \nfor given credentials",
+              "description": "",
               "outOfScope": false,
               "isTrustBoundary": false,
               "reasonOutOfScope": "",
@@ -752,29 +783,25 @@
               "isPublicNetwork": false,
               "protocol": "",
               "threats": [],
-              "trustBoundaryIds": []
+              "trustBoundaryIds": [
+                "a46fc65b-7487-43a6-a75d-163d8f1a452c"
+              ]
             },
             "labels": [
-              {
-                "attrs": {
-                  "label": {
-                    "text": "Validated login DTO"
-                  }
-                },
-                "position": 0.5
-              }
+              "Checks if user exists \nfor given credentials"
             ],
-            "id": "gd6cb4b0-8b9f-4a02-9e9b-a31f87b8e041",
+            "id": "198c253d-a6a4-4d39-b698-3b63f5d854a6",
             "source": {
-              "cell": "gd6cb4b0-8b9f-4a02-9e9b-a31f87b8e020"
+              "cell": "al-process-auth-manager"
             },
             "target": {
-              "cell": "gd6cb4b0-8b9f-4a02-9e9b-a31f87b8e021"
+              "cell": "al-store-user-db",
+              "port": "62334072-2f61-436e-8627-d80ce7f256de"
             },
             "vertices": [
               {
-                "x": 310,
-                "y": 120
+                "x": 940,
+                "y": 130
               }
             ]
           },
@@ -794,12 +821,12 @@
             },
             "width": 200,
             "height": 100,
-            "zIndex": 9,
+            "zIndex": 10,
             "connector": "smooth",
             "data": {
               "type": "tm.Flow",
-              "name": "Verify credentials",
-              "description": "Service retrieves user and verifies password hash.",
+              "name": "JWT token",
+              "description": "",
               "outOfScope": false,
               "isTrustBoundary": false,
               "reasonOutOfScope": "",
@@ -812,28 +839,72 @@
               "trustBoundaryIds": []
             },
             "labels": [
-              {
-                "attrs": {
-                  "label": {
-                    "text": "Verify credentials"
-                  }
-                },
-                "position": 0.5
-              }
+              "JWT token"
             ],
-            "id": "gd6cb4b0-8b9f-4a02-9e9b-a31f87b8e042",
+            "id": "40a1a569-fdaa-4370-b814-65a99dfe5707",
             "source": {
-              "cell": "gd6cb4b0-8b9f-4a02-9e9b-a31f87b8e021"
+              "x": 900,
+              "y": 440
             },
             "target": {
-              "cell": "gd6cb4b0-8b9f-4a02-9e9b-a31f87b8e030"
+              "x": 600,
+              "y": 340
             },
             "vertices": [
               {
-                "x": 550,
-                "y": 170
+                "x": 690,
+                "y": 430
               }
             ]
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": ""
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "returns user data\nif success",
+              "description": "",
+              "outOfScope": false,
+              "isTrustBoundary": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "",
+              "threats": [],
+              "trustBoundaryIds": [
+                "a46fc65b-7487-43a6-a75d-163d8f1a452c"
+              ]
+            },
+            "labels": [
+              "returns user data\nif success"
+            ],
+            "id": "79133386-e237-4944-a8be-8ede4c873369",
+            "source": {
+              "cell": "al-store-user-db",
+              "port": "75af7f88-dc56-458c-9d81-5314c1334a4f"
+            },
+            "target": {
+              "cell": "al-process-auth-manager",
+              "port": "e9f5a98a-ffca-4833-89e7-62bae1065274"
+            },
+            "vertices": []
           },
           {
             "shape": "trust-boundary-curve",
@@ -847,25 +918,34 @@
               "description": "",
               "isTrustBoundary": true,
               "hasOpenThreats": false,
-              "crossingFlows": [],
-              "containedElements": []
+              "crossingFlows": [
+                "198c253d-a6a4-4d39-b698-3b63f5d854a6",
+                "79133386-e237-4944-a8be-8ede4c873369"
+              ],
+              "containedElements": [
+                "al-store-user-db"
+              ]
             },
             "labels": [
               "Trust Boundary"
             ],
-            "id": "c9cc2035-c50e-43a2-a3d5-2c6df77871dd",
+            "id": "a46fc65b-7487-43a6-a75d-163d8f1a452c",
             "source": {
-              "x": 620,
-              "y": 50
+              "x": 820,
+              "y": 20
             },
             "target": {
-              "x": 640,
-              "y": 440
+              "x": 1450,
+              "y": 340
             },
             "vertices": [
               {
-                "x": 600,
-                "y": 260
+                "x": 1010,
+                "y": 180
+              },
+              {
+                "x": 1180,
+                "y": 270
               }
             ]
           },
@@ -885,12 +965,63 @@
             },
             "width": 200,
             "height": 100,
-            "zIndex": 10,
+            "zIndex": 12,
             "connector": "smooth",
             "data": {
               "type": "tm.Flow",
-              "name": "Write login audit event",
-              "description": "Login outcome is recorded in audit logs.",
+              "name": "login request",
+              "description": "",
+              "outOfScope": false,
+              "isTrustBoundary": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": false,
+              "isEncrypted": true,
+              "isPublicNetwork": true,
+              "protocol": "HTTPS",
+              "threats": [],
+              "trustBoundaryIds": []
+            },
+            "labels": [
+              "login request"
+            ],
+            "id": "al-flow-login-request",
+            "source": {
+              "cell": "al-actor-client"
+            },
+            "target": {
+              "cell": "al-process-auth-controller",
+              "port": "e1ad9813-8c77-4d38-a277-2232283dc418"
+            },
+            "vertices": [
+              {
+                "x": 380,
+                "y": 140
+              }
+            ]
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": ""
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 20,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "user",
+              "description": "",
               "outOfScope": false,
               "isTrustBoundary": false,
               "reasonOutOfScope": "",
@@ -898,38 +1029,81 @@
               "isBidirectional": false,
               "isEncrypted": false,
               "isPublicNetwork": false,
-              "protocol": "",
+              "protocol": "Internal",
               "threats": [],
               "trustBoundaryIds": []
             },
             "labels": [
-              {
-                "attrs": {
-                  "label": {
-                    "text": "Write login audit event"
-                  }
-                },
-                "position": 0.5
-              }
+              "user"
             ],
-            "id": "gd6cb4b0-8b9f-4a02-9e9b-a31f87b8e043",
+            "id": "al-flow-generate-jwt",
             "source": {
-              "cell": "gd6cb4b0-8b9f-4a02-9e9b-a31f87b8e021"
+              "cell": "al-process-auth-controller"
             },
             "target": {
-              "cell": "gd6cb4b0-8b9f-4a02-9e9b-a31f87b8e031"
+              "cell": "al-process-jwt-service"
             },
             "vertices": [
               {
-                "x": 510,
-                "y": 310
+                "x": 790,
+                "y": 380
+              }
+            ]
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": ""
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 21,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "response",
+              "description": "",
+              "outOfScope": false,
+              "isTrustBoundary": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": false,
+              "isEncrypted": true,
+              "isPublicNetwork": true,
+              "protocol": "HTTPS",
+              "threats": [],
+              "trustBoundaryIds": []
+            },
+            "labels": [
+              "response"
+            ],
+            "id": "al-flow-login-response",
+            "source": {
+              "cell": "al-process-auth-controller"
+            },
+            "target": {
+              "cell": "al-actor-client"
+            },
+            "vertices": [
+              {
+                "x": 380,
+                "y": 250
               }
             ]
           }
         ]
       }
     ],
-    "diagramTop": 0,
+    "diagramTop": 1,
     "reviewer": "",
     "threatTop": 0
   }
