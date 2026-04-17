@@ -2,7 +2,7 @@
 
 ---
 
-# 1. Application Decomposition (DFD Overview)
+# 1. DFD Overview
 
 ## System Context
 
@@ -20,7 +20,7 @@ System components:
 
 ## DFD Diagram
 
-![Registration DFD](./images/registrationDFD.png)
+![Registration DFD](./images/registryUserDFD.png)
 
 
 ---
@@ -28,31 +28,22 @@ System components:
 ## Main Components
 
 ### Actor
-- API Client (untrusted external caller)
+- API Client
 
 ### Processes
-- AuthController `POST /api/auth/register`:
-	- Receives registration DTO and forwards validated payload.
-- UserService:
-	- Applies registration rules.
-	- Assigns default role.
-	- Persists new user.
+- Backend API (registration endpoint)
+- Registry User Process
+- Hash Password Process
+- AuthManager
+- Generate JWT Token
+- Audit Logging
 
 ### Data Stores
-- User DB:
-	- Relational store for users and credential hashes with uniqueness constraints.
-- Audit Log Store:
-	- Registration attempt and outcome records.
+- Database (user records and audit entries)
 
 ### Trust Boundaries
-- Public API boundary for unauthenticated registration traffic.
-- Internal trust boundary marker in the model around backend processing/data operations.
-
-### Key Data Flows
-- HTTPS `POST /api/auth/register` (public registration request)
-- Validated registration DTO (controller to service)
-- Create user record (service to user store)
-- Write audit event (service to audit store)
+- Between API Client and Backend API (public API boundary)
+- Between registration processing and Database (internal trust boundary)
 
 ---
 
@@ -62,16 +53,16 @@ System components:
 
 | ID | STRIDE | Threat Description | Affected Component | Attack Scenario |
 |----|--------|-------------------|-------------------|----------------|
-| T-2-001 | S (Spoofing) | Fake identity creation | Registration flow | Attacker creates accounts with forged or disposable identity data |
-| T-2-002 | S (Spoofing) | Automated bot registration | Public API boundary | Botnet creates many accounts to enable later abuse |
-| T-2-003 | T (Tampering) | Registration payload tampering | AuthController / UserService | Malicious payload attempts to bypass validation constraints |
-| T-2-004 | T (Tampering) | Role field injection | UserService | Attacker submits elevated role in request and gains extra privileges |
-| T-2-005 | R (Repudiation) | User denies account creation | Audit process | Missing evidence makes account-origin investigations unreliable |
-| T-2-006 | I (Info Disclosure) | User enumeration on duplicates | Controller responses | Duplicate-user errors reveal which usernames/emails exist |
-| T-2-007 | I (Info Disclosure) | PII leakage in logs/errors | Logging/response handling | Sensitive registration data becomes exposed via logs or API responses |
-| T-2-008 | D (DoS) | Registration flood | AuthController / UserService | High-rate signup attempts exhaust CPU/DB capacity |
-| T-2-009 | D (DoS) | Hashing-cost exhaustion | UserService | Expensive password hashing is abused to consume resources |
-| T-2-010 | E (Privilege Escalation) | Unsafe default role assignment | UserService | Misconfiguration gives new users elevated role permissions |
+| T-2-001 | S (Spoofing) | Fake identity creation | Registry User Process | Attacker creates accounts with forged or disposable identity data |
+| T-2-002 | S (Spoofing) | Automated bot registration | Between API Client and Backend API (public API boundary) | Botnet creates many accounts to enable later abuse |
+| T-2-003 | T (Tampering) | Registration payload tampering | Backend API (registration endpoint) / Registry User Process | Malicious payload attempts to bypass validation constraints |
+| T-2-004 | T (Tampering) | Role field injection | Registry User Process | Attacker submits elevated role in request and gains extra privileges |
+| T-2-005 | R (Repudiation) | User denies account creation | Audit Logging | Missing evidence makes account-origin investigations unreliable |
+| T-2-006 | I (Info Disclosure) | User enumeration on duplicates | Backend API (registration endpoint) | Duplicate-user errors reveal which usernames/emails exist |
+| T-2-007 | I (Info Disclosure) | PII leakage in logs/errors | Backend API (registration endpoint) / Audit Logging | Sensitive registration data becomes exposed via logs or API responses |
+| T-2-008 | D (DoS) | Registration flood | Backend API (registration endpoint) / Registry User Process | High-rate signup attempts exhaust CPU/DB capacity |
+| T-2-009 | D (DoS) | Hashing-cost exhaustion | Hash Password Process | Expensive password hashing is abused to consume resources |
+| T-2-010 | E (Privilege Escalation) | Unsafe default role assignment | Registry User Process | Misconfiguration gives new users elevated role permissions |
 
 ---
 

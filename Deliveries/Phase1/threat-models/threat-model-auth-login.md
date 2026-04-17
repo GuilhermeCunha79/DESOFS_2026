@@ -2,7 +2,7 @@
 
 ---
 
-# 1. Application Decomposition (DFD Overview)
+# 1. DFD Overview
 
 ## System Context
 
@@ -20,7 +20,7 @@ System components:
 
 ## DFD Diagram
 
-![Login DFD](./images/loginDFD.png)
+![Login DFD](./images/loginDFD.svg)
 
 
 ---
@@ -28,31 +28,19 @@ System components:
 ## Main Components
 
 ### Actor
-- API Client (untrusted external caller)
+- API Client
 
 ### Processes
-- AuthController `POST /api/auth/login`:
-	- Receives login DTO and maps authentication failures to generic responses.
-- AuthService:
-	- Validates credentials.
-	- Enforces throttling policy.
-	- Issues JWT token.
+- Backend API (login endpoint)
+- AuthManager (credential verification)
+- Generate JWT Token
 
 ### Data Stores
-- User DB:
-	- Relational store for users and password hashes.
-- Audit Log Store:
-	- Audit records for login attempts and outcomes.
+- Database (user credentials)
 
 ### Trust Boundaries
-- Public API boundary between external client traffic and backend authentication entrypoint.
-- Internal trust boundary marker in the model around backend processing/data operations.
-
-### Key Data Flows
-- HTTPS `POST /api/auth/login` (credential submission)
-- Validated login DTO (controller to service)
-- Verify credentials (service to user store)
-- Write login audit event (service to audit store)
+- Between API Client and Backend API (public API boundary)
+- Between authentication processing and Database (internal trust boundary)
 
 ---
 
@@ -62,16 +50,16 @@ System components:
 
 | ID | STRIDE | Threat Description | Affected Component | Attack Scenario |
 |----|--------|-------------------|-------------------|----------------|
-| T-1-001 | S (Spoofing) | Credential stuffing/account takeover | AuthService | Attacker reuses breached credentials to authenticate as valid users |
-| T-1-002 | S (Spoofing) | Forged JWT issuance path | AuthService / token handling | Weak key handling enables creation of forged authentication context |
-| T-1-003 | T (Tampering) | Login payload tampering in transit | Public API flow | MITM manipulates request payload if transport controls are weakened |
-| T-1-004 | T (Tampering) | Audit event manipulation | Audit Log Store | Attacker/insider modifies login evidence to hide malicious access |
-| T-1-005 | R (Repudiation) | User denies malicious login | Audit process | Incomplete audit data cannot prove who logged in and when |
-| T-1-006 | I (Info Disclosure) | User enumeration via error behavior | AuthController responses | Response wording/timing reveals whether a username exists |
-| T-1-007 | I (Info Disclosure) | Credential/token leakage in logs | Controller/service logging | Sensitive auth material is stored in logs and later disclosed |
-| T-1-008 | D (DoS) | Brute-force login flood | AuthController / AuthService | High-rate attempts exhaust authentication and DB capacity |
-| T-1-009 | D (DoS) | Password-hash verification exhaustion | AuthService | Expensive hash checks are abused to consume CPU |
-| T-1-010 | E (Privilege Escalation) | Incorrect role claims in issued JWT | AuthService / JWT claims | Flawed token-claim construction grants elevated privileges |
+| T-1-001 | S (Spoofing) | Credential stuffing/account takeover | Backend API (login endpoint) / AuthManager (credential verification) | Attacker reuses breached credentials to authenticate as valid users |
+| T-1-002 | S (Spoofing) | Forged JWT issuance path | Generate JWT Token | Weak key handling enables creation of forged authentication context |
+| T-1-003 | T (Tampering) | Login payload tampering in transit | Between API Client and Backend API (public API boundary) | MITM manipulates request payload if transport controls are weakened |
+| T-1-004 | T (Tampering) | Audit event manipulation | Backend API (login endpoint) / Database (user credentials) | Attacker/insider modifies login evidence to hide malicious access |
+| T-1-005 | R (Repudiation) | User denies malicious login | Backend API (login endpoint) / Database (user credentials) | Incomplete audit data cannot prove who logged in and when |
+| T-1-006 | I (Info Disclosure) | User enumeration via error behavior | Backend API (login endpoint) | Response wording/timing reveals whether a username exists |
+| T-1-007 | I (Info Disclosure) | Credential/token leakage in logs | Backend API (login endpoint) | Sensitive auth material is stored in logs and later disclosed |
+| T-1-008 | D (DoS) | Brute-force login flood | Backend API (login endpoint) / AuthManager (credential verification) | High-rate attempts exhaust authentication and DB capacity |
+| T-1-009 | D (DoS) | Password-hash verification exhaustion | AuthManager (credential verification) | Expensive hash checks are abused to consume CPU |
+| T-1-010 | E (Privilege Escalation) | Incorrect role claims in issued JWT | Generate JWT Token | Flawed token-claim construction grants elevated privileges |
 
 ---
 

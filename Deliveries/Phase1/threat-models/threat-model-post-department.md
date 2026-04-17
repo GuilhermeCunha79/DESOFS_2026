@@ -2,7 +2,7 @@
 
 ---
 
-# 1. Application Decomposition (DFD Overview)
+# 1. DFD Overview
 
 ## System Context
 
@@ -20,7 +20,7 @@ System components:
 
 ## DFD Diagram
 
-![Upload Document DFD](./images/uploadDocumentDFD.png)
+![Post Department DFD](./images/postDepartmentDFD.svg)
 
 
 ---
@@ -28,31 +28,21 @@ System components:
 ## Main Components
 
 ### Actor
-- API Client (JWT-authenticated `ADMIN`/`MANAGER` caller)
+- API Client
 
 ### Processes
-- SecurityFilterChain + JwtAuthenticationFilter:
-	- Validates bearer token before controller execution.
-- DepartmentController `POST /api/departments`:
-	- Validates request.
-	- Checks role permissions.
-	- Delegates create operation.
+- Backend API (department creation endpoint)
+- Authentication
+- Authorization
+- Save Department Process
+- Audit Logging
 
 ### Data Stores
-- Department DB:
-	- Relational store with uniqueness constraints and least-privilege access.
-- Audit Log Store:
-	- Security-relevant records for department creation outcomes.
+- Database (department records and audit entries)
 
 ### Trust Boundaries
-- Public API boundary for external network ingress and authentication context.
-- Internal trust boundary marker in the model around backend processing/data operations.
-
-### Key Data Flows
-- HTTPS `POST /api/departments` (authenticated create request)
-- Authenticated principal context (security filter to controller)
-- Persist department (controller/service to persistence)
-- Write audit event (service to audit store)
+- Between API Client and Backend API (public API boundary)
+- Between department processing and Database (internal trust boundary)
 
 ---
 
@@ -62,17 +52,17 @@ System components:
 
 | ID | STRIDE | Threat Description | Affected Component | Attack Scenario |
 |----|--------|-------------------|-------------------|----------------|
-| T-5-001 | S (Spoofing) | Stolen JWT used to create departments | Security filter / auth context | Attacker reuses compromised admin/manager token for unauthorized creation |
-| T-5-002 | S (Spoofing) | Forged privileged claims | JWT validation path | Weak claim validation allows non-privileged callers to appear as ADMIN/MANAGER |
-| T-5-003 | T (Tampering) | Department payload tampering | Controller/service validation | Malicious fields bypass validation and create invalid records |
-| T-5-004 | T (Tampering) | Duplicate/race creation tampering | Department DB / create flow | Concurrent crafted requests abuse uniqueness windows to create inconsistent entries |
-| T-5-005 | R (Repudiation) | Creator denies create action | Audit process | Incomplete logs prevent attribution of who created what |
-| T-5-006 | I (Info Disclosure) | Validation/database error leakage | API responses | Detailed errors expose schema or business-rule internals |
-| T-5-007 | I (Info Disclosure) | Creation metadata exposure | Logs/response payloads | Sensitive internal identifiers leak to unauthorized observers |
-| T-5-008 | D (DoS) | Department creation flood | Controller/service/DB | High-rate create operations exhaust application and DB resources |
-| T-5-009 | D (DoS) | Constraint contention amplification | Department DB | Repeated conflicting writes cause lock contention and degradation |
-| T-5-010 | E (Privilege Escalation) | Broken RBAC on create endpoint | Service layer authorization | `USER` role can create departments due to weak policy checks |
-| T-5-011 | E (Privilege Escalation) | Scope abuse by privileged role | Domain authorization rules | MANAGER creates departments outside assigned administrative scope |
+| T-5-001 | S (Spoofing) | Stolen JWT used to create departments | Authentication | Attacker reuses compromised admin/manager token for unauthorized creation |
+| T-5-002 | S (Spoofing) | Forged privileged claims | Authentication | Weak claim validation allows non-privileged callers to appear as ADMIN/MANAGER |
+| T-5-003 | T (Tampering) | Department payload tampering | Backend API (department creation endpoint) / Save Department Process | Malicious fields bypass validation and create invalid records |
+| T-5-004 | T (Tampering) | Duplicate/race creation tampering | Save Department Process / Database (department records and audit entries) | Concurrent crafted requests abuse uniqueness windows to create inconsistent entries |
+| T-5-005 | R (Repudiation) | Creator denies create action | Audit Logging | Incomplete logs prevent attribution of who created what |
+| T-5-006 | I (Info Disclosure) | Validation/database error leakage | Backend API (department creation endpoint) | Detailed errors expose schema or business-rule internals |
+| T-5-007 | I (Info Disclosure) | Creation metadata exposure | Backend API (department creation endpoint) / Audit Logging | Sensitive internal identifiers leak to unauthorized observers |
+| T-5-008 | D (DoS) | Department creation flood | Backend API (department creation endpoint) / Database (department records and audit entries) | High-rate create operations exhaust application and DB resources |
+| T-5-009 | D (DoS) | Constraint contention amplification | Database (department records and audit entries) | Repeated conflicting writes cause lock contention and degradation |
+| T-5-010 | E (Privilege Escalation) | Broken RBAC on create endpoint | Authorization | `USER` role can create departments due to weak policy checks |
+| T-5-011 | E (Privilege Escalation) | Scope abuse by privileged role | Authorization | MANAGER creates departments outside assigned administrative scope |
 
 ---
 
