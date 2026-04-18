@@ -2,7 +2,7 @@
 
 ---
 
-# 1. Application Decomposition (DFD Overview)
+# 1. DFD Overview
 
 ## System Context
 
@@ -20,7 +20,7 @@ System components:
 
 ## DFD Diagram
 
-![Delete Document DFD](./images/deleteDocumentDFD.png)
+![Delete Document DFD](./images/deleteDocumentDFD.svg)
 
 
 ---
@@ -28,29 +28,24 @@ System components:
 ## Main Components
 
 ### Actor
-- API Client (JWT-authenticated caller)
+- API Client
 
 ### Processes
-- SecurityFilterChain + JwtAuthenticationFilter:
-	- Validates bearer JWT before endpoint execution.
-- DocumentController `DELETE /api/documents/{id}`:
-	- Validates request and delegates delete operation.
+- Backend API (document deletion endpoint)
+- Authentication
+- Authorization
+- Delete Document Processing
+- File Processing
+- Audit Logging
 
 ### Data Stores
-- Document DB:
-	- Relational store for document records and constrained delete operations.
-- Audit Log Store:
-	- Security-relevant operation logs, including delete outcomes.
+- Database (document records and audit entries)
+- File System (stored files)
 
 ### Trust Boundaries
-- Public API boundary for external network ingress and authentication context.
-- Internal trust boundary marker in the model around backend processing/data operations.
-
-### Key Data Flows
-- HTTPS `DELETE /api/documents/{id}` (authenticated delete request)
-- Authenticated principal context (security filter to controller)
-- Delete document (controller/service to document store)
-- Write audit event (service to audit store)
+- Between API Client and Backend API (public API boundary)
+- Between document deletion processing and Database (internal trust boundary)
+- Between file processing and File System (internal trust boundary)
 
 ---
 
@@ -60,17 +55,17 @@ System components:
 
 | ID | STRIDE | Threat Description | Affected Component | Attack Scenario |
 |----|--------|-------------------|-------------------|----------------|
-| T-3-001 | S (Spoofing) | Stolen JWT used for deletion | Security filter / auth context | Attacker uses a compromised token to delete victim documents |
-| T-3-002 | S (Spoofing) | Token replay from intercepted context | Public API boundary | Captured bearer token is replayed to trigger repeated deletes |
-| T-3-003 | T (Tampering) | IDOR on document identifier | DocumentController / service layer | Caller manipulates `{id}` to delete documents outside ownership/scope |
-| T-3-004 | T (Tampering) | Request parameter tampering | Controller path | Crafted delete requests bypass intended constraints or target incorrect records |
-| T-3-005 | R (Repudiation) | Deleter denies action | Audit process | Missing actor/context in logs prevents forensic attribution |
-| T-3-006 | I (Info Disclosure) | Existence disclosure via delete responses | API responses | Different responses reveal whether a document ID exists |
-| T-3-007 | I (Info Disclosure) | Leaked deletion metadata | Audit/log channels | Sensitive document identifiers leak through logs or traces |
-| T-3-008 | D (DoS) | Delete flood/data-loss abuse | Controller / persistence | High-rate delete requests degrade availability and integrity |
-| T-3-009 | D (DoS) | DB lock/contention amplification | Document DB | Concurrent deletes cause lock pressure and service degradation |
-| T-3-010 | E (Privilege Escalation) | Broken authorization on delete | Service layer authorization | User role can delete documents beyond policy permissions |
-| T-3-011 | E (Privilege Escalation) | Scope bypass for department ownership | Domain authorization rules | Caller escalates by deleting cross-department documents |
+| T-3-001 | S (Spoofing) | Stolen JWT used for deletion | Authentication | Attacker uses a compromised token to delete victim documents |
+| T-3-002 | S (Spoofing) | Token replay from intercepted context | Between API Client and Backend API (public API boundary) | Captured bearer token is replayed to trigger repeated deletes |
+| T-3-003 | T (Tampering) | IDOR on document identifier | Authorization / Delete Document Processing | Caller manipulates `{id}` to delete documents outside ownership/scope |
+| T-3-004 | T (Tampering) | Request parameter tampering | Backend API (document deletion endpoint) / Delete Document Processing | Crafted delete requests bypass intended constraints or target incorrect records |
+| T-3-005 | R (Repudiation) | Deleter denies action | Audit Logging | Missing actor/context in logs prevents forensic attribution |
+| T-3-006 | I (Info Disclosure) | Existence disclosure via delete responses | Backend API (document deletion endpoint) | Different responses reveal whether a document ID exists |
+| T-3-007 | I (Info Disclosure) | Leaked deletion metadata | Audit Logging | Sensitive document identifiers leak through logs or traces |
+| T-3-008 | D (DoS) | Delete flood/data-loss abuse | Backend API (document deletion endpoint) / Database (document records and audit entries) / File System (stored files) | High-rate delete requests degrade availability and integrity |
+| T-3-009 | D (DoS) | DB lock/contention amplification | Database (document records and audit entries) | Concurrent deletes cause lock pressure and service degradation |
+| T-3-010 | E (Privilege Escalation) | Broken authorization on delete | Authorization | User role can delete documents beyond policy permissions |
+| T-3-011 | E (Privilege Escalation) | Scope bypass for department ownership | Authorization | Caller escalates by deleting cross-department documents |
 
 ---
 
