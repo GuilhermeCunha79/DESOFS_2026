@@ -1,117 +1,83 @@
 # Phase 1 - Threat Models Overview
 
-## 1. Method
-This threat model identifies design-stage risks before implementation.
+## 1. Objective
+This document provides only the consolidated overview of Phase 1 threat modeling.
+Detailed threats, attack scenarios, and per-flow prioritization remain in the individual files under `Deliverables/Phase1/threat-models/`.
 
-Method:
-- STRIDE for threat identification.
-- Likelihood/Impact scoring (1-5 each).
-- Risk formula: `Risk = Likelihood x Impact`.
+## 2. Modeled Threat-Model Set
 
-Severity scale:
-- Critical: 20-25
-- High: 12-19
-- Medium: 6-11
-- Low: 1-5
+| Flow | Threat Model File | Threat ID Prefix | Threat Count |
+|---|---|---|---:|
+| [Authentication Login](./threat-models/threat-model-auth-login.md) | `threat-model-auth-login.md` | T-1-* | 10 |
+| [Authentication Registration](./threat-models/threat-model-auth-register.md) | `threat-model-auth-register.md` | T-2-* | 10 |
+| [Document Deletion](./threat-models/threat-model-delete-document.md) | `threat-model-delete-document.md` | T-3-* | 11 |
+| [Department Creation](./threat-models/threat-model-post-department.md) | `threat-model-post-department.md` | T-5-* | 11 |
+| [Document Upload](./threat-models/threat-model-uploadDocument.md) | `threat-model-uploadDocument.md` | T-6-* | 12 |
+| [Department GET Endpoints](./threat-models/threat-model-get-department.md) | `threat-model-get-department.md` | T-7-* | 11 |
 
-## 2. Target System Context
-System under design: secure REST API for user, document, department, and audit management.
+Total modeled threats: **65**
 
-Planned architectural elements:
-- API layer for authenticated and public flows.
-- Service layer with authorization and domain rules.
-- Persistence layer for relational data.
-- Filesystem adapter for document storage.
-- Security middleware for token-based authentication.
+STRIDE distribution across the full set:
 
-## 3. Assets, Actors, and Trust Boundaries
+| STRIDE Category | Count |
+|---|---:|
+| Spoofing | 12 |
+| Tampering | 13 |
+| Repudiation | 6 |
+| Information Disclosure | 12 |
+| Denial of Service | 12 |
+| Elevation of Privilege | 10 |
 
-### 3.1 Critical Assets
-- A-001: User credentials and authentication material.
-- A-002: Access tokens and signing secrets.
-- A-003: Identity, role, and profile data.
-- A-004: Department relationships and governance data.
-- A-005: Document metadata and stored content.
-- A-006: Audit record integrity and completeness.
-- A-007: Build pipeline outputs and dependency trust chain.
+## 3. Method Used
 
-### 3.2 Threat Actors
-- TA-001: Unauthenticated external attacker.
-- TA-002: Authenticated malicious user.
-- TA-003: Authenticated malicious manager.
-- TA-004: Insider/operator with deployment influence.
+### 3.1 STRIDE Identification Process
+For each endpoint flow:
+- A DFD decomposition was created (actor, processes, data stores, trust boundaries).
+- Threats were identified with STRIDE and documented as one row per threat.
+- Each row includes: unique threat ID, affected component, and concrete attack scenario.
 
-### 3.3 Trust Boundaries
-| Boundary ID | Source -> Destination | Notes |
-|---|---|---|
-| TB-001 | Client -> API gateway/security boundary | Public internet ingress and authentication boundary |
-| TB-002 | API/service -> relational database | Domain data and audit persistence boundary |
-| TB-003 | API/service -> filesystem storage | File write/read/delete boundary |
-| TB-004 | SCM/CI -> build/dependency/container ecosystem | Supply-chain and release boundary |
+Threat IDs are scoped by flow (`T-<flow>-<sequence>`), which keeps references explicit and avoids cross-flow ambiguity.
 
-## 4. Attack Surface Inventory
-- Public authentication endpoints.
-- Authenticated user/department/document endpoints.
-- Token and secret management configuration.
-- File upload and filesystem handling flows.
-- Query and filter inputs that influence database access behavior.
-- CI pipeline and build/dependency chain.
+### 3.2 DREAD Risk Ranking Process
+After STRIDE identification, each threat row was scored with DREAD:
+- Damage
+- Reproducibility
+- Exploitability
+- Affected Users
+- Discoverability
 
-## 5. STRIDE Threat Register
+Scores are assigned on a **1 to 10** scale per criterion and then combined into a single DREAD score.
 
-- L: Likelihood (1-5)
-- I: Impact (1-5)
-- Score: L x I
-- Severity: Critical (20-25), High (12-19), Medium (6-11), Low (1-5)
+## 4. DREAD Calculation
 
-| Threat ID | STRIDE | Scenario | Affected Assets | Planned Control Direction | L | I | Score | Severity | Residual Risk Focus |
-|---|---|---|---|---|---:|---:|---:|---|---|
-| T-001 | Spoofing | Credential stuffing/brute force on login | A-001, A-003 | Rate limiting, lockout, monitoring | 4 | 3 | 12 | High | Authentication abuse resistance |
-| T-002 | DoS / Abuse | Automated mass registration | A-003 | Registration abuse controls and throttling | 4 | 2 | 8 | Medium | Endpoint abuse prevention |
-| T-003 | Spoofing | Token tampering or forgery attempts | A-002, A-003 | Strong signing, token verification, secret policy | 2 | 5 | 10 | Medium | Secret hygiene and validation rigor |
-| T-004 | Spoofing | Replay of stolen valid token | A-002, A-003 | Short token TTL and revocation strategy | 3 | 4 | 12 | High | Session lifecycle and revocation |
-| T-005 | Elevation of Privilege | Privilege escalation through client role manipulation | A-003 | Server-side role assignment policy | 1 | 5 | 5 | Low | Role assignment invariants |
-| T-006 | Information Disclosure / EoP | Unauthorized profile read/update (IDOR) | A-003 | Ownership + role authorization checks | 2 | 4 | 8 | Medium | Object-level access control |
-| T-007 | Elevation of Privilege | Department governance bypass | A-004 | Department-manager/admin authorization model | 2 | 4 | 8 | Medium | Relationship-based authorization |
-| T-008 | Information Disclosure | Cross-tenant/cross-department document access | A-005 | Role + ownership + membership controls | 2 | 5 | 10 | Medium | Access model completeness |
-| T-009 | Tampering / EoP | Unauthorized document upload to protected department context | A-004, A-005 | Upload policy bound to department membership | 2 | 4 | 8 | Medium | Upload authorization matrix |
-| T-010 | Tampering / Info Disclosure | Path traversal through file path or filename | A-005 | Canonical path verification and sanitization | 2 | 5 | 10 | Medium | Filesystem safety enforcement |
-| T-011 | Tampering | Malicious file upload and unsafe content persistence | A-005 | File validation and content security controls | 3 | 4 | 12 | High | Content trust and scanning |
-| T-012 | Information Disclosure | Overly detailed error responses | A-003, A-004, A-005 | Generic error model with sanitized details | 3 | 2 | 6 | Medium | Error-message hardening |
-| T-013 | Repudiation | Missing or incomplete security event logging | A-006 | Mandatory audit controls on sensitive actions | 3 | 4 | 12 | High | Audit completeness governance |
-| T-014 | Spoofing | Unsafe privileged bootstrap process | A-001, A-003, A-004 | Controlled initial admin provisioning policy | 4 | 5 | 20 | Critical | Initial access hardening |
-| T-015 | Spoofing | Weak or default secret management in deployment | A-002 | Secret strength policy and rotation process | 3 | 5 | 15 | High | Operational key management |
-| T-016 | Denial of Service | Repeated high-volume requests/uploads | A-005, A-007 | Throttling and resilient resource policies | 3 | 3 | 9 | Medium | API and storage resilience |
-| T-017 | Tampering / Information Disclosure / EoP | SQL injection through untrusted query/filter inputs | A-003, A-004, A-005 | Parameterized queries, ORM-safe data access, and strict validation for queryable fields | 3 | 5 | 15 | High | Unsafe native/dynamic query paths |
+Formula used in all threat-model files:
 
-## 6. Priority Risk Treatment Plan
+$$
+DREAD = \frac{Damage + Reproducibility + Exploitability + AffectedUsers + Discoverability}{5}
+$$
 
-### Immediate design priorities
-- R-001: Define secure privileged-bootstrap policy and prohibit unsafe defaults (`T-014`).
-- R-002: Define secret lifecycle policy (generation, rotation, non-default enforcement) (`T-015`).
-- R-003: Define anti-automation controls for auth endpoints (`T-001`, `T-002`, `T-016`).
+Worked example (from `T-3-003`):
 
-### High-priority implementation planning
-- R-004: Define and implement token revocation strategy (`T-004`).
-- R-005: Define malicious upload/content handling policy (`T-011`).
-- R-006: Define mandatory audit coverage and verification gates (`T-013`).
-- R-010: Define SQL injection prevention baseline (parameterized-query policy + negative payload tests) (`T-017`).
+$$
+\frac{10 + 9 + 8 + 9 + 9}{5} = 9.0
+$$
 
-### Medium-priority hardening planning
-- R-007: Expand object-level authorization negative tests (`T-006`, `T-007`, `T-008`, `T-009`).
-- R-008: Define adversarial filesystem traversal tests (`T-010`).
-- R-009: Standardize safe error response contract (`T-012`).
+Risk prioritization (`High` / `Medium` / `Low`) is then assigned per model using:
+- The DREAD ranking order (highest to lowest), and
+- Security impact context of the specific endpoint flow.
 
-## 7. Overall Risk Assessment
-Design-stage posture: **Medium to High**, with one **Critical** risk requiring early mitigation planning.
+## 5. Source of DREAD Values
+The values for Damage, Reproducibility, Exploitability, Affected Users, and Discoverability were collected during model authoring from these inputs:
+- The DFD and trust boundaries of each flow.
+- The exact STRIDE attack scenario written for each threat row.
+- Exposure level of the endpoint (public vs authenticated).
+- Nature of impacted assets (credentials, department data, document data, audit evidence).
+- Expected attacker capability and required preconditions.
+- Expected blast radius and likelihood of repeatability.
 
-Main risk concentration:
-- Authentication abuse resistance.
-- Secret/bootstrap operational security.
-- Upload and filesystem threat containment.
-- Injection-resistant persistence access paths.
+In short: DREAD values were assigned by analyst judgment grounded in each threat model's concrete DFD context and attack scenario, not by generic defaults.
 
-## 8. Assumptions and Limitations
-- This is a pre-implementation threat model.
-- Scores prioritize planning and do not replace formal quantitative risk analysis.
-- Runtime and penetration findings will refine this register in Phase 2.
+## 6. Assumptions and Limitations
+- This is a pre-implementation assessment.
+- DREAD values are planning-stage estimates and must be revalidated with implementation evidence in Phase 2.
+- Runtime results (integration tests, DAST/IAST, pentest findings) can change final risk posture.
