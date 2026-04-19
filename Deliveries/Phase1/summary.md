@@ -1,12 +1,15 @@
 # Phase 1 - Summary
 
 ## 1. Executive Summary
-Phase 1 delivers a comprehensive planning and design to enforce and guide the process of SSDLC (Secure Software Development Life Cycle) for the Phase 2 (implmentation phase). This includes detailed requirements, threat modeling, secure architecture decisions, and a traceability matrix linking requirements to threats, controls, tests, and OWASP ASVS references.
+Phase 1 delivers a comprehensive planning and design to enforce and guide the process of SSDLC (Secure Software Development Life Cycle) for the Phase 2 (implementation phase). This includes detailed requirements, threat modeling, secure architecture decisions, and a traceability matrix linking requirements to threats, controls, tests, and OWASP ASVS references.
 
 ### Phase 1 Activities Summary
+All security decisions in this phase are design-time and implementation-agnostic, and are therefore independent from the current codebase state.
+
 The following documents were produced:
 - [Functional, Non-Functional, and Security Requirements](requirements.md): Defines all business, operational, and security needs for the system.
 - [Secure Architecture and Design Decision Records](secure-architecture-and-ddr.md): Documents the layered architecture, security boundaries, and rationale for key design choices.
+- [Domain Model](plantuml-flows/F-006-domain-model.puml): Formalizes aggregate boundaries, aggregate roots, entities, value objects, and inter-aggregate relationships for the core business domain.
 - [Secure Development Requirements](secure-development-requirements.md): Establishes secure coding, review, and CI/CD practices to be enforced during implementation.
 - [Security Test Strategy and Plan](security-test-strategy-and-plan.md): Details the verification approach, test types, and traceability to requirements and threats.
 - [Abuse and Misuse Case Catalog](abuse-and-misuse-case-catalog.md): Identifies adversarial scenarios and negative test cases.
@@ -21,8 +24,10 @@ The package covers mandatory Phase 1 outputs:
 2. Abuse/misuse analysis.
 3. Endpoint-specific STRIDE threat modeling with DREAD scoring.
 4. Secure architecture and design decision records.
-5. Security test strategy and detailed test plan.
-6. Requirement -> Threat -> Control -> Test -> ASVS traceability matrix.
+5. Domain model documentation with explicit aggregate structure and relationships.
+6. Secure development requirements for implementation governance and CI/CD security gates.
+7. Security test strategy and detailed test plan.
+8. Requirement -> Threat -> Control -> Test -> ASVS traceability matrix.
 
 ## 3. Delivered Artifacts
 - `requirements.md`
@@ -34,6 +39,7 @@ The package covers mandatory Phase 1 outputs:
 - `threat-models/threat-model-post-department.md`
 - `threat-models/threat-model-uploadDocument.md`
 - `threat-models/threat-model-get-department.md`
+- `plantuml-flows/F-006-domain-model.puml`
 - `secure-architecture-and-ddr.md`
 - `secure-development-requirements.md`
 - `security-test-strategy-and-plan.md`
@@ -44,6 +50,7 @@ The package covers mandatory Phase 1 outputs:
 System in scope:
 - Secure REST API with aggregates: User, Document, Department, Audit.
 - Roles: ADMIN, MANAGER, USER.
+- Domain modeling baseline captured in `plantuml-flows/F-006-domain-model.puml` to guide aggregate ownership, boundary decisions and consistency rules.
 - Security-first SSDLC with traceable controls and verification planning.
 - Threat notation uses endpoint-scoped IDs (`T-1-*` to `T-7-*`) derived from per-flow threat-model files.
 
