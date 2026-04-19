@@ -4,7 +4,6 @@
 Phase 1 delivers a comprehensive planning and design to enforce and guide the process of SSDLC (Secure Software Development Life Cycle) for the Phase 2 (implementation phase). This includes detailed requirements, threat modeling, secure architecture decisions, and a traceability matrix linking requirements to threats, controls, tests, and OWASP ASVS references.
 
 ### Phase 1 Activities Summary
-All security decisions in this phase are design-time and implementation-agnostic, and are therefore independent from the current codebase state.
 
 The following documents were produced:
 - [Functional, Non-Functional, and Security Requirements](requirements.md): Defines all business, operational, and security needs for the system.
