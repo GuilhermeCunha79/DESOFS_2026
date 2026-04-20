@@ -2,7 +2,7 @@
 
 ---
 
-# 1. Application Decomposition (DFD Overview)
+# 1. DFD Overview
 
 ## System Context
 
@@ -30,19 +30,20 @@ System components:
 - User (Authenticated)
 
 ### Processes
-- Frontend (Upload UI)
+- API Client
 - Backend API (Upload Controller)
-- Document Service
-- File System Service
-- Audit Logging Service (internal)
+- Authentication
+- Authorization
+- Document Processing
+- File Processing
+- Audit Logging
 
 ### Data Stores
 - Database (file metadata)
 - File System (uploaded files)
 
 ### Trust Boundaries
-- Between User and Frontend (trusted)
-- Between Frontend and Backend (trusted)
+- Between API Client and Backend (trusted)
 - Between Backend and File System (trusted)
 - Between Backend and Database (trusted)
 
@@ -54,20 +55,20 @@ System components:
 
 ## STRIDE Threat Table
 
-| ID | STRIDE | Threat Description | Affected Component | Attack Scenario |
-|----|--------|-------------------|-------------------|----------------|
+| ID | STRIDE | Threat Description | Affected Component           | Attack Scenario |
+|----|--------|-------------------|------------------------------|----------------|
 | T-6-001 | S (Spoofing) | JWT token theft or forgery | Authentication (Backend API) | Attacker reuses stolen JWT to upload files |
-| T-6-002 | S (Spoofing) | User impersonation via session hijack | Frontend / Backend | Attacker uploads files as another user |
-| T-6-003 | T (Tampering) | File content modified in transit | Network / Upload API | MITM modifies uploaded file payload |
-| T-6-004 | T (Tampering) | Malicious file disguised as safe type | File Validation Module | Upload of executable disguised as image |
-| T-6-005 | T (Tampering) | Path traversal attack | File Storage Handler | `../../etc/passwd` written outside upload dir |
-| T-6-006 | R (Repudiation) | User denies file upload | Audit Logging Service | Missing or incomplete audit trail |
-| T-6-007 | I (Info Disclosure) | Unauthorized file access | File System | Predictable file paths allow file download |
-| T-6-008 | I (Info Disclosure) | Metadata leakage | Database API | Sensitive file metadata exposed via API |
-| T-6-009 | D (DoS) | Large file upload exhaustion | Upload Controller | Storage or memory exhaustion via large files |
-| T-6-010 | D (DoS) | Zip bomb / decompression abuse | Validation Module | CPU exhaustion via compressed files |
-| T-6-011 | E (Privilege Escalation) | Upload to restricted system path | File Storage Handler | Overwrite system files via path manipulation |
-| T-6-012 | E (Privilege Escalation) | Bypass upload authorization | Backend API | Unauthenticated upload request accepted |
+| T-6-002 | S (Spoofing) | User impersonation via session hijack | Backend                      | Attacker uploads files as another user |
+| T-6-003 | T (Tampering) | File content modified in transit | Network / Upload API         | MITM modifies uploaded file payload |
+| T-6-004 | T (Tampering) | Malicious file disguised as safe type | File Processing              | Upload of executable disguised as image |
+| T-6-005 | T (Tampering) | Path traversal attack | File Processing              | `../../etc/passwd` written outside upload dir |
+| T-6-006 | R (Repudiation) | User denies file upload | Audit Logging                | Missing or incomplete audit trail |
+| T-6-007 | I (Info Disclosure) | Unauthorized file access | File System                  | Predictable file paths allow file download |
+| T-6-008 | I (Info Disclosure) | Metadata leakage | Database                     | Sensitive file metadata exposed via API |
+| T-6-009 | D (DoS) | Large file upload exhaustion | Upload Controller            | Storage or memory exhaustion via large files |
+| T-6-010 | D (DoS) | Zip bomb / decompression abuse | File Processing              | CPU exhaustion via compressed files |
+| T-6-011 | E (Privilege Escalation) | Upload to restricted system path | File Processing              | Overwrite system files via path manipulation |
+| T-6-012 | E (Privilege Escalation) | Bypass upload authorization | Backend API                  | Unauthenticated upload request accepted |
 
 ---
 
@@ -135,7 +136,6 @@ System components:
 ### System Protection
 - File size limits
 - Rate limiting per user/IP
-- Malware scanning (optional but recommended)
 - Sandbox processing for uploaded files
 
 ### Data Protection
