@@ -31,6 +31,10 @@ The application follows **Domain-Driven Design** with four main aggregates:
 - **Audit** – Audit logging of all operations
 - **Department** – Department, manager, and membership management
 
+![Domain model diagram](Deliverables/Phase1/plantuml-flows/images/F-006-domain-model.png)
+
+**Figure 6 - Domain model**
+
 ## Security Features
 
 - **RBAC** with three roles: `ADMIN`, `MANAGER`, `USER`

@@ -13,7 +13,6 @@ Goals:
 
 
 ### 2.1 Shift-Left Security Methodology
-Objective: Define the core methodology that will govern our DevSecOps workflow during Phase 2 implementation.
 
 Instead of treating security as a final gate, our methodology adopts a Shift-Left approach, integrating security testing continuously from design through deployment.
 
@@ -29,7 +28,7 @@ Objective: detect insecure coding patterns early in Java source code and configu
 
 Planned tooling and usage:
 - SonarQube: Static Application Security Testing (SAST) tool to identify code quality issues and security vulnerabilities before runtime.
-- SonarLint: IDE plugin to perform real-time static analysis while developers write code.
+- SonarLint: An IDE-integrated tool for real-time static analysis, facilitating the early detection of security flaws and code quality issues during development.
 
 Primary rules of interest for this project:
 
@@ -37,11 +36,16 @@ Primary rules of interest for this project:
 
 - Insecure File Handling & Path Traversal: Enforcement of canonical path verification to prevent attackers from escaping the intended storage root. This rule is critical to mitigate the traversal scenarios defined in AB-009 and threats T-6-005 and T-6-011.
 
-- Broken Access Control & IDOR: Detection of missing method-level security annotations and insecure ownership validations. This automated check supports the mitigation of unauthorized profile/department access (AB-005, AB-006, AB-007) and related access-control threats (T-3-003, T-3-010, T-5-010, T-5-011, T-7-010, T-7-011).
+- Broken Access Control: Detection of missing method-level security annotations and insecure ownership validations. This automated check supports the mitigation of unauthorized profile/department access (AB-005, AB-006, AB-007) and related access-control threats (T-3-003, T-3-010, T-5-010, T-5-011, T-7-010, T-7-011).
 
 - Hardcoded Secrets and Weak Bootstrap: Identification of plain-text credentials, tokens, or weak default configurations committed to the source code, directly supporting our operational security priorities (AB-012) and privilege/claim threats (T-1-010, T-2-010, T-5-002).
 
 - Improper Error Handling & Information Exposure: Detection of generic exception handling that could leak sensitive stack traces or system details, mitigating disclosure threats (T-1-006, T-2-006, T-3-006, T-5-006, T-7-007).
+
+SAST gate policy:
+- Fail PR and CI SAST gates when any configured `Critical`/`High` security issue remains open without an approved, time-bound exception.
+- Block merge when the required SonarQube SAST check is missing, failed, or skipped on protected branches.
+- Require SonarLint-identified security findings to be resolved or explicitly justified during code review before approval.
 
 
 ### 2.3 Software Composition Analysis (SCA)
@@ -75,7 +79,7 @@ Security Unit Test Plan:
 
 Security Integration Test Plan:
 
-- Endpoint Authorization (MockMvc): Execute mock HTTP requests to verify that protected endpoints correctly return 401 Unauthorized (missing/invalid tokens) or 403 Forbidden (insufficient roles), addressing session abuse scenarios (AB-004, T-3-001, T-3-002, T-5-001, T-7-001).
+- Endpoint Authorization: Execute mock HTTP requests to verify that protected endpoints correctly return 401 Unauthorized (missing/invalid tokens) or 403 Forbidden (insufficient roles), addressing session abuse scenarios (AB-004, T-3-001, T-3-002, T-5-001, T-7-001).
 
 - Cross-Tenant Restrictions: Instantiate isolated test environments with seeded data (e.g., Mock DB) to assert that cross-department and cross-user document actions are physically denied by the persistence layer, mitigating IDOR and governance bypasses (AB-005, AB-007, AB-008, T-3-003, T-3-011, T-7-003, T-7-011).
 
@@ -94,7 +98,7 @@ DAST Focus Areas & Threat Traceability:
 
 - Authentication & Session Abuse: Fuzzing login and registration endpoints to validate rate-limiting and anti-automation controls (AB-001, AB-002, T-1-001, T-1-008, T-2-002, T-2-008). Testing token forgery, expiration, and reuse scenarios against the running gateway (AB-003, AB-004, T-1-002, T-3-002, T-5-001, T-7-001).
 
-- Broken Access Control (BAC) & IDOR: Attempting vertical privilege escalation and horizontal cross-tenant access. This dynamically validates our mitigations against unauthorized profile updates, governance bypasses, and cross-department document access (AB-005, AB-006, AB-007, AB-008, T-3-003, T-3-010, T-3-011, T-5-010, T-5-011, T-7-004, T-7-010, T-7-011).
+- Broken Access Control (BAC): Attempting vertical privilege escalation and horizontal cross-tenant access. This dynamically validates our mitigations against unauthorized profile updates, governance bypasses, and cross-department document access (AB-005, AB-006, AB-007, AB-008, T-3-003, T-3-010, T-3-011, T-5-010, T-5-011, T-7-004, T-7-010, T-7-011).
 
 - Availability Abuse on Department and Delete Flows: Execute high-rate and probing scenarios against create/read/delete endpoints to validate throttling and resource protections (T-3-008, T-5-008, T-5-009, T-7-008, T-7-009).
 
@@ -130,7 +134,14 @@ Gate decision criteria:
 
 
 
+
+
 ## 3. Baseline Planned Test Set (Core Flow Tests)
+
+Scope note:
+- Core Flow tests are the minimum critical path subset used as baseline regression for primary business and access-control flows.
+- `P1` expresses implementation priority/risk and is not equivalent to Core Flow classification.
+- Some `P1` tests are intentionally kept in the extended catalog because they validate high-risk but non-baseline scenarios (for example, specialized abuse-path, bootstrap, or deep cross-context checks).
 
 | Test ID | Level | Priority | Planned Verification | Requirement IDs | Threat IDs |
 |---|---|---|---|---|---|
@@ -150,24 +161,8 @@ Gate decision criteria:
 - Dedicated storage sandbox for filesystem security tests.
 - Separate environments for unit/integration and dynamic security tests.
 
-### 4.2 Entry and Exit Criteria
 
-Entry criteria for Phase 2 test implementation:
-- Requirement, threat, and control IDs are frozen for sprint scope.
-- Test priorities (P1/P2/P3) approved by team.
-- CI baseline and security gate definitions approved.
-
-Exit criteria for this Phase 1 deliverable:
-- Planned tests cover identified top risks.
-- All planned tests are traceable to requirements and threats.
-- Security test roadmap is ready for sprint breakdown.
-
-Exit criteria for Phase 2 implementation verification:
-- P1 tests implemented and passing.
-- Critical risks have test-backed mitigation evidence.
-- Traceability matrix updated with execution results.
-
-### 4.3 Planned Evidence Package & Naming Conventions
+### 4.2 Planned Evidence Package & Naming Conventions
 
  When a planned test is implemented, record:
 1. Test ID and implementation commit reference.
@@ -181,6 +176,10 @@ Suggested naming format for executable tests:
 
 
 ## 5. Extended Security Test Catalog (Phase 2 Roadmap)
+
+Catalog note:
+- This catalog extends the Core Flow baseline with additional coverage depth.
+- It includes extra `P1` tests required for full high-risk coverage, plus `P2`/`P3` tests for broader hardening and operational assurance.
 
 | Test ID | Priority | Level | Planned Verification | Requirement IDs | Threat IDs |
 |---|---|---|---|---|---|
