@@ -21,7 +21,7 @@ System components:
 
 ## DFD Diagram
 
-![Get Department DFD](./images/getDepartmentDFD.png)
+![Get Department DFD](./images/getDepartmentDFD.svg)
 
 ---
 

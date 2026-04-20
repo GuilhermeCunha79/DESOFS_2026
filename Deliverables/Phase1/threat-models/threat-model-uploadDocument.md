@@ -19,7 +19,7 @@ System components:
 
 ## DFD Diagram
 
-![Upload Document DFD](./images/uploadDocumentDFD.png)
+![Upload Document DFD](./images/uploadDocumentDFD.svg)
 
 
 ---
