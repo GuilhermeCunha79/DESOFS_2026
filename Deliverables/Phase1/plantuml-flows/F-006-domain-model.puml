@@ -56,18 +56,6 @@ package "Document Aggregate" {
   }
 }
 
-package "Audit Aggregate" {
-  class AuditLog <<AR, Entity>> {
-    +id: UUID
-    +action: String
-    +entityType: String
-    +entityId: String
-    +userId: UUID
-    +details: String
-    +timestamp: LocalDateTime
-  }
-}
-
 User -- Role
 User "0..*" --> "0..*" Department : memberships
 Department "0..*" --> "0..*" User : managers
