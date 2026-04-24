@@ -44,55 +44,30 @@ System components:
 
 ---
 
-# 2. Identify and Rank Threats (STRIDE + DREAD)
+# 2. Threat Mapping
 
-## STRIDE Threat Table
+| Login Flow Focus | Threat IDs | Notes |
+|---|---|---|
+| Credential and token abuse | T-001, T-002, T-019 | Covers credential stuffing, forged claims, and replay-style misuse. |
+| Request and payload tampering | T-005 | Covers in-transit/request manipulation attempts. |
+| Information disclosure | T-008, T-009 | Covers enumeration and sensitive log/response leakage. |
+| Availability pressure | T-011, T-012 | Covers brute-force volume and expensive hash-path abuse. |
+| Audit and accountability | T-010 | Covers repudiation and audit integrity concerns. |
 
-| ID | STRIDE | Threat Description | Affected Component | Attack Scenario |
-|----|--------|-------------------|-------------------|----------------|
-| T-1-001 | S (Spoofing) | Credential stuffing/account takeover | Backend API (login endpoint) / AuthManager (credential verification) | Attacker reuses breached credentials to authenticate as valid users |
-| T-1-002 | S (Spoofing) | Forged JWT issuance path | Generate JWT Token | Weak key handling enables creation of forged authentication context |
-| T-1-003 | T (Tampering) | Login payload tampering in transit | Between API Client and Backend API (public API boundary) | MITM manipulates request payload if transport controls are weakened |
-| T-1-004 | T (Tampering) | Audit event manipulation | Backend API (login endpoint) / Database (user credentials) | Attacker/insider modifies login evidence to hide malicious access |
-| T-1-005 | R (Repudiation) | User denies malicious login | Backend API (login endpoint) / Database (user credentials) | Incomplete audit data cannot prove who logged in and when |
-| T-1-006 | I (Info Disclosure) | User enumeration via error behavior | Backend API (login endpoint) | Response wording/timing reveals whether a username exists |
-| T-1-007 | I (Info Disclosure) | Credential/token leakage in logs | Backend API (login endpoint) | Sensitive auth material is stored in logs and later disclosed |
-| T-1-008 | D (DoS) | Brute-force login flood | Backend API (login endpoint) / AuthManager (credential verification) | High-rate attempts exhaust authentication and DB capacity |
-| T-1-009 | D (DoS) | Password-hash verification exhaustion | AuthManager (credential verification) | Expensive hash checks are abused to consume CPU |
-| T-1-010 | E (Privilege Escalation) | Incorrect role claims in issued JWT | Generate JWT Token | Flawed token-claim construction grants elevated privileges |
-
----
-
-## DREAD Risk Ranking
-
-| Threat ID | Damage | Reproducibility | Exploitability | Affected Users | Discoverability | Score |
-|-----------|--------|----------------|---------------|---------------|----------------|-------|
-| T-1-001 | 9 | 9 | 9 | 8 | 9 | **8.8** |
-| T-1-008 | 8 | 9 | 8 | 9 | 8 | **8.4** |
-| T-1-006 | 6 | 9 | 8 | 8 | 9 | **8.0** |
-| T-1-010 | 10 | 6 | 6 | 9 | 6 | **7.4** |
-| T-1-007 | 8 | 7 | 6 | 8 | 7 | **7.2** |
-| T-1-003 | 8 | 5 | 5 | 8 | 5 | **6.2** |
-| T-1-004 | 7 | 6 | 5 | 7 | 5 | **6.0** |
-| T-1-005 | 6 | 6 | 5 | 6 | 5 | **5.6** |
-
----
-
-## Risk Prioritization
+## Risk Prioritization (Flow View)
 
 ### High Risk
-- T-1-001 Credential stuffing/account takeover
-- T-1-008 Brute-force login flood
-- T-1-006 User enumeration (enables targeted attacks)
-- T-1-010 Privilege escalation via token claims
+- T-001 Credential/token theft and spoofing in authentication entrypoint
+- T-011 Authentication flood and brute-force patterns
+- T-002 Token/claim forgery paths
 
 ### Medium Risk
-- T-1-007 Credential/token leakage
-- T-1-003 Request tampering in transport path
-- T-1-004 Audit trail tampering
+- T-008 Enumeration by response behavior
+- T-009 Sensitive data exposure in logs/responses
+- T-005 Request tampering
 
 ### Low Risk
-- T-1-005 Repudiation gaps (if audit integrity controls remain strong)
+- T-010 Repudiation concerns when audit controls are incomplete
 
 ---
 

@@ -41,10 +41,10 @@ Security boundaries:
 | Control ID | Planned Control | Related Requirements |
 |---|---|---|
 | C-001 | Authenticated-by-default API security boundary | SR-004, NFR-001 |
-| C-002 | Verified token parsing and identity context establishment | FR-002, SR-003, SR-004 |
-| C-003 | Secret strength validation policy | SR-002 |
+| C-002 | Verified token parsing and identity context establishment | SR-003, SR-004 |
+| C-003 | Secret strength validation and lifecycle policy | SR-002 |
 | C-004 | Adaptive password hashing | SR-001 |
-| C-005 | Server-side role assignment guardrails | FR-001, SR-011 |
+| C-005 | Server-side role assignment guardrails | SR-011 |
 | C-006 | Object-level user authorization policy | FR-003, FR-004, SR-005 |
 | C-007 | Department governance authorization policy | FR-006, SR-005 |
 | C-008 | Department-aware document upload authorization | FR-007, SR-005 |
@@ -54,13 +54,12 @@ Security boundaries:
 | C-012 | Boundary input validation and domain constraints | SR-008 |
 | C-013 | Safe generic auth/error response contract | SR-009 |
 | C-014 | Mandatory audit records for sensitive actions | FR-010, SR-010 |
-| C-015 | Identifier and persistence integrity constraints | SR-012, SR-013 |
+| C-015 | Identifier and persistence integrity constraints | SR-012, SR-013, NFR-003 |
 | C-016 | Versioned migration strategy | NFR-003 |
 | C-017 | CI security automation gate | NFR-004 |
 | C-018 | Least-privilege runtime deployment profile | NFR-005 |
 | C-019 | Response data minimization policy (no internal paths) | NFR-006 |
-| C-020 | Parameterized and ORM-safe persistence query policy | SR-014 |
-| C-021 | Secure privileged-bootstrap process controls | FR-011 |
+| C-020 | Parameterized and ORM-safe persistence query policy | SR-014, SR-008 |
 
 ## 4. Design Decision Records (DDR)
 
@@ -89,14 +88,10 @@ Security boundaries:
 2. Authentication service verifies credentials against secure password policy.
 3. Access token is issued with bounded lifetime.
 
-![Flow F-001: Authentication](plantuml-flows/images/F-001-authentication.png)
-
 ### Flow F-002: Protected API access
 1. Client presents access token.
 2. Security boundary validates token and establishes caller context.
 3. Service/domain policies enforce role and object-level authorization.
-
-![Flow F-002: Protected API access](plantuml-flows/images/F-002-protected-api-access.png)
 
 ### Flow F-003: Document upload
 1. Request is validated for size and metadata safety.
@@ -104,17 +99,11 @@ Security boundaries:
 3. Filesystem adapter stores content under guarded storage policy.
 4. Metadata and audit events are persisted.
 
-![Flow F-003: Document upload](plantuml-flows/images/F-003-document-upload.png)
-
 ### Flow F-004: Department governance
 1. Caller requests create/update/delete/join department action.
 2. Department policy verifies role and relationship constraints.
 3. Action and audit outcomes are persisted.
 
-![Flow F-004: Department governance](plantuml-flows/images/F-004-department-governance.png)
-
 ### Flow F-005: Security auditing
 1. Sensitive action completes or fails at policy boundary.
 2. Audit record captures actor, action, target, timestamp, and context.
-
-![Flow F-005: Security auditing](plantuml-flows/images/F-005-security-auditing.png)

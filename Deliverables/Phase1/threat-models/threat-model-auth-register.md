@@ -47,55 +47,31 @@ System components:
 
 ---
 
-# 2. Identify and Rank Threats (STRIDE + DREAD)
+# 2. Threat Mapping
 
-## STRIDE Threat Table
+| Registration Flow Focus | Threat IDs | Notes |
+|---|---|---|
+| Identity and anti-automation abuse | T-003, T-011 | Covers fake account creation and registration flooding. |
+| Role and privilege assignment abuse | T-004, T-002 | Covers client-side role injection and weak privilege defaults. |
+| Input tampering and validation bypass | T-005 | Covers crafted registration payload manipulation. |
+| Information disclosure | T-008, T-009 | Covers duplicate-user enumeration and PII leakage. |
+| Audit and accountability | T-010 | Covers repudiation and traceability completeness. |
+| Credential-processing exhaustion | T-012 | Covers expensive hashing abuse in registration path. |
 
-| ID | STRIDE | Threat Description | Affected Component | Attack Scenario |
-|----|--------|-------------------|-------------------|----------------|
-| T-2-001 | S (Spoofing) | Fake identity creation | Registry User Process | Attacker creates accounts with forged or disposable identity data |
-| T-2-002 | S (Spoofing) | Automated bot registration | Between API Client and Backend API (public API boundary) | Botnet creates many accounts to enable later abuse |
-| T-2-003 | T (Tampering) | Registration payload tampering | Backend API (registration endpoint) / Registry User Process | Malicious payload attempts to bypass validation constraints |
-| T-2-004 | T (Tampering) | Role field injection | Registry User Process | Attacker submits elevated role in request and gains extra privileges |
-| T-2-005 | R (Repudiation) | User denies account creation | Audit Logging | Missing evidence makes account-origin investigations unreliable |
-| T-2-006 | I (Info Disclosure) | User enumeration on duplicates | Backend API (registration endpoint) | Duplicate-user errors reveal which usernames/emails exist |
-| T-2-007 | I (Info Disclosure) | PII leakage in logs/errors | Backend API (registration endpoint) / Audit Logging | Sensitive registration data becomes exposed via logs or API responses |
-| T-2-008 | D (DoS) | Registration flood | Backend API (registration endpoint) / Registry User Process | High-rate signup attempts exhaust CPU/DB capacity |
-| T-2-009 | D (DoS) | Hashing-cost exhaustion | Hash Password Process | Expensive password hashing is abused to consume resources |
-| T-2-010 | E (Privilege Escalation) | Unsafe default role assignment | Registry User Process | Misconfiguration gives new users elevated role permissions |
-
----
-
-## DREAD Risk Ranking
-
-| Threat ID | Damage | Reproducibility | Exploitability | Affected Users | Discoverability | Score |
-|-----------|--------|----------------|---------------|---------------|----------------|-------|
-| T-2-004 | 9 | 8 | 8 | 9 | 8 | **8.4** |
-| T-2-008 | 8 | 9 | 8 | 8 | 8 | **8.2** |
-| T-2-006 | 6 | 9 | 8 | 8 | 9 | **8.0** |
-| T-2-001 | 7 | 9 | 8 | 7 | 9 | **8.0** |
-| T-2-010 | 9 | 7 | 7 | 9 | 6 | **7.6** |
-| T-2-003 | 7 | 8 | 7 | 7 | 7 | **7.2** |
-| T-2-007 | 7 | 7 | 6 | 8 | 7 | **7.0** |
-| T-2-005 | 6 | 6 | 5 | 6 | 5 | **5.6** |
-
----
-
-## Risk Prioritization
+## Risk Prioritization (Flow View)
 
 ### High Risk
-- T-2-004 Role field injection/elevation at registration
-- T-2-008 Registration flood abuse
-- T-2-006 User enumeration on registration errors
-- T-2-010 Unsafe default role assignment
+- T-004 Provisioning privilege abuse (role/default assignment)
+- T-011 Registration flood and anti-automation bypass
+- T-003 Fake identity and account seeding for later abuse
 
 ### Medium Risk
-- T-2-001 Fake identity creation
-- T-2-003 Registration payload tampering
-- T-2-007 PII disclosure in logs/errors
+- T-005 Payload tampering and validation bypass
+- T-008 Enumeration through duplicate handling
+- T-009 PII disclosure in logs/errors
 
 ### Low Risk
-- T-2-005 Repudiation issues (if audit controls are complete and immutable)
+- T-010 Repudiation if audit controls are incomplete
 
 ---
 

@@ -8,7 +8,7 @@ Phase 1 delivers a comprehensive planning and design to enforce and guide the pr
 The following documents were produced:
 - [Functional, Non-Functional, and Security Requirements](requirements.md): Defines all business, operational, and security needs for the system.
 - [Secure Architecture and Design Decision Records](secure-architecture-and-ddr.md): Documents the layered architecture, security boundaries, and rationale for key design choices.
-- [Domain Model](plantuml-flows/F-006-domain-model.puml): Formalizes aggregate boundaries, aggregate roots, entities, value objects, and inter-aggregate relationships for the core business domain.
+- [Domain Model](plantuml-flows/domain-model.puml): Formalizes aggregate boundaries, aggregate roots, entities, value objects, and inter-aggregate relationships for the core business domain.
 - [Secure Development Requirements](secure-development-requirements.md): Establishes secure coding, review, and CI/CD practices to be enforced during implementation.
 - [Security Test Strategy and Plan](security-test-strategy-and-plan.md): Details the verification approach, test types, and traceability to requirements and threats.
 - [Abuse and Misuse Case Catalog](abuse-and-misuse-case-catalog.md): Identifies adversarial scenarios and negative test cases.
@@ -16,6 +16,12 @@ The following documents were produced:
 - [Traceability Matrix](traceability-matrix.md): Maps requirements, threats, controls, and tests for full coverage.
 
 All documents are mutually referenced and synchronized to ensure traceable, testable security controls for Phase 2 implementation.
+
+### Information Organization Rationale
+
+Phase 1 was organized to keep all SSDLC artifacts connected end-to-end, for e.g., the Functional Requirements document references specific threat IDs that are detailed in the Threat Models, which in turn link to specific controls and tests in the Traceability Matrix. 
+
+This structure was intentional to preserve one continuous chain: **requirement -> threat -> control -> test -> evidence**.
 
 ## 2. Scope of this delivery
 The delivery covers mandatory Phase 1 outputs:
@@ -38,22 +44,16 @@ The delivery covers mandatory Phase 1 outputs:
 - `threat-models/threat-model-post-department.md`
 - `threat-models/threat-model-uploadDocument.md`
 - `threat-models/threat-model-get-department.md`
-- `plantuml-flows/F-006-domain-model.puml`
+- `plantuml-others/images/domain-model.svg`
+- `plantuml-others/images/use-cases-diagram.svg`
+- `plantuml-others/images/component-diagram.svg`
 - `secure-architecture-and-ddr.md`
 - `secure-development-requirements.md`
 - `security-test-strategy-and-plan.md`
 - `traceability-matrix.md`
 - `summary.md` (this file)
 
-## 4. Design Baseline
-System in scope:
-- Secure REST API with aggregates: User, Document, Department, Audit.
-- Roles: ADMIN, MANAGER, USER.
-- Domain modeling baseline captured in `plantuml-flows/F-006-domain-model.puml` to guide aggregate ownership, boundary decisions and consistency rules.
-- Security-first SSDLC with traceable controls and verification planning.
-- Threat notation uses endpoint-scoped IDs (`T-1-*` to `T-7-*`) derived from per-flow threat-model files.
-
-## 5. Main Risk Priorities Identified
+## 3. Main Risk Priorities Identified
 Top risks requiring early implementation focus:
 1. Broken access control and IDOR across protected read/create/delete operations.
 2. Authentication abuse and token misuse (credential stuffing, forged claims, replay).
@@ -61,7 +61,7 @@ Top risks requiring early implementation focus:
 4. High-rate request abuse affecting availability (auth, upload, delete, department reads/writes).
 5. Auditability and repudiation risks if sensitive actions are not fully logged.
 
-## 6. Phase 2 Handoff Priorities
+## 4. Phase 2 Handoff Priorities
 Implementation should start with:
 1. Deny-by-default authorization and object-level access checks in service layer.
 2. Anti-automation and token lifecycle hardening for auth/session abuse.

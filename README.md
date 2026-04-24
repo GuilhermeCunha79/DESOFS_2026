@@ -7,6 +7,14 @@ Project for the course **Secure Software Development (DESOFS)**.
 
 Develop a secure REST API following the SSDLC (Secure Software Development Life Cycle) process, applying Domain-Driven Design (DDD) principles and security best practices.
 
+## What This App Is About
+
+This project is a secure document management backend.
+
+It allows users to register and authenticate, upload and manage documents, collaborate through departments, and keep an immutable audit trail of security-relevant actions.
+
+The platform is designed for role-based governance (`ADMIN`, `MANAGER`, `USER`) with deny-by-default authorization and secure filesystem handling.
+
 ## Deliveries
 
 - [Phase 1 Summary](Deliverables/Phase1/summary.md)
@@ -31,9 +39,17 @@ The application follows **Domain-Driven Design** with four main aggregates:
 - **Audit** – Audit logging of all operations
 - **Department** – Department, manager, and membership management
 
-![Domain model diagram](Deliverables/Phase1/plantuml-flows/images/F-006-domain-model.png)
+![Domain model diagram](Deliverables/Phase1/plantuml-others/images/domain-model.png)
 
-**Figure 6 - Domain model**
+## Core Diagrams
+
+### Use Case Diagram
+
+![Use case diagram](Deliverables/Phase1/plantuml-others/images/use-cases-diagram.svg)
+
+### Component Diagram
+
+![Component diagram](Deliverables/Phase1/plantuml-others/images/component-diagram.svg)
 
 ## Security Features
 

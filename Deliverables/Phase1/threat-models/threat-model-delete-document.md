@@ -49,57 +49,30 @@ System components:
 
 ---
 
-# 2. Identify and Rank Threats (STRIDE + DREAD)
+# 2. Threat Mapping
 
-## STRIDE Threat Table
+| Delete Flow Focus | Threat IDs | Notes |
+|---|---|---|
+| Token misuse and replay | T-001, T-019 | Covers stolen token and replay abuse on destructive endpoint. |
+| Identifier tampering and IDOR | T-006, T-005 | Covers `{id}` manipulation and request tampering. |
+| Authorization and scope bypass | T-007 | Covers role/object-level delete policy failures. |
+| Disclosure and audit leakage | T-008, T-009, T-010 | Covers existence disclosure, metadata leakage, and repudiation risk. |
+| Availability and persistence pressure | T-013, T-014 | Covers delete floods and DB contention amplification. |
 
-| ID | STRIDE | Threat Description | Affected Component | Attack Scenario |
-|----|--------|-------------------|-------------------|----------------|
-| T-3-001 | S (Spoofing) | Stolen JWT used for deletion | Authentication | Attacker uses a compromised token to delete victim documents |
-| T-3-002 | S (Spoofing) | Token replay from intercepted context | Between API Client and Backend API (public API boundary) | Captured bearer token is replayed to trigger repeated deletes |
-| T-3-003 | T (Tampering) | IDOR on document identifier | Authorization / Delete Document Processing | Caller manipulates `{id}` to delete documents outside ownership/scope |
-| T-3-004 | T (Tampering) | Request parameter tampering | Backend API (document deletion endpoint) / Delete Document Processing | Crafted delete requests bypass intended constraints or target incorrect records |
-| T-3-005 | R (Repudiation) | Deleter denies action | Audit Logging | Missing actor/context in logs prevents forensic attribution |
-| T-3-006 | I (Info Disclosure) | Existence disclosure via delete responses | Backend API (document deletion endpoint) | Different responses reveal whether a document ID exists |
-| T-3-007 | I (Info Disclosure) | Leaked deletion metadata | Audit Logging | Sensitive document identifiers leak through logs or traces |
-| T-3-008 | D (DoS) | Delete flood/data-loss abuse | Backend API (document deletion endpoint) / Database (document records and audit entries) / File System (stored files) | High-rate delete requests degrade availability and integrity |
-| T-3-009 | D (DoS) | DB lock/contention amplification | Database (document records and audit entries) | Concurrent deletes cause lock pressure and service degradation |
-| T-3-010 | E (Privilege Escalation) | Broken authorization on delete | Authorization | User role can delete documents beyond policy permissions |
-| T-3-011 | E (Privilege Escalation) | Scope bypass for department ownership | Authorization | Caller escalates by deleting cross-department documents |
-
----
-
-## DREAD Risk Ranking
-
-| Threat ID | Damage | Reproducibility | Exploitability | Affected Users | Discoverability | Score |
-|-----------|--------|----------------|---------------|---------------|----------------|-------|
-| T-3-003 | 10 | 9 | 8 | 9 | 9 | **9.0** |
-| T-3-010 | 10 | 8 | 7 | 9 | 8 | **8.4** |
-| T-3-001 | 9 | 7 | 7 | 9 | 6 | **7.6** |
-| T-3-008 | 8 | 8 | 7 | 8 | 7 | **7.6** |
-| T-3-006 | 6 | 8 | 8 | 7 | 8 | **7.4** |
-| T-3-004 | 8 | 7 | 7 | 8 | 7 | **7.4** |
-| T-3-011 | 8 | 7 | 6 | 8 | 6 | **7.0** |
-| T-3-009 | 7 | 7 | 6 | 7 | 6 | **6.6** |
-| T-3-005 | 7 | 6 | 6 | 7 | 5 | **6.2** |
-
----
-
-## Risk Prioritization
+## Risk Prioritization (Flow View)
 
 ### High Risk
-- T-3-003 IDOR on delete target
-- T-3-010 Broken authorization allowing unauthorized deletions
-- T-3-001 Stolen JWT misuse
-- T-3-008 Delete flood abuse
+- T-006 Object identifier tampering and IDOR on delete target
+- T-007 Broken authorization for destructive operations
+- T-001 Token theft misuse on protected delete operations
 
 ### Medium Risk
-- T-3-004 Request tampering leading to wrong-target deletion
-- T-3-006 Existence disclosure via delete responses
-- T-3-011 Scope bypass across ownership/department boundaries
+- T-013 High-rate destructive abuse
+- T-005 Request tampering and malformed delete intent
+- T-008/T-009 response and metadata disclosure
 
 ### Low Risk
-- T-3-005 Repudiation issues (if audit events are complete and immutable)
+- T-010 Repudiation if audit evidence is incomplete
 
 ---
 

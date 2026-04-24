@@ -46,58 +46,30 @@ System components:
 
 ---
 
-# 2. Identify and Rank Threats (STRIDE + DREAD)
+# 2. Threat Mapping
 
-## STRIDE Threat Table
+| Department Create Flow Focus | Threat IDs | Notes |
+|---|---|---|
+| Token and claim spoofing | T-001, T-002 | Covers stolen privileged tokens and forged claim contexts. |
+| Payload tampering and race abuse | T-005, T-015 | Covers invalid field tampering and uniqueness-window abuse. |
+| Authorization and scope enforcement | T-007 | Covers RBAC and manager-scope bypass on create operations. |
+| Disclosure and audit integrity | T-008, T-009, T-010 | Covers verbose errors, metadata leakage, and repudiation gaps. |
+| Availability pressure | T-013, T-014 | Covers create floods and persistence contention. |
 
-| ID | STRIDE | Threat Description | Affected Component | Attack Scenario |
-|----|--------|-------------------|-------------------|----------------|
-| T-5-001 | S (Spoofing) | Stolen JWT used to create departments | Authentication | Attacker reuses compromised admin/manager token for unauthorized creation |
-| T-5-002 | S (Spoofing) | Forged privileged claims | Authentication | Weak claim validation allows non-privileged callers to appear as ADMIN/MANAGER |
-| T-5-003 | T (Tampering) | Department payload tampering | Backend API (department creation endpoint) / Save Department Process | Malicious fields bypass validation and create invalid records |
-| T-5-004 | T (Tampering) | Duplicate/race creation tampering | Save Department Process / Database (department records and audit entries) | Concurrent crafted requests abuse uniqueness windows to create inconsistent entries |
-| T-5-005 | R (Repudiation) | Creator denies create action | Audit Logging | Incomplete logs prevent attribution of who created what |
-| T-5-006 | I (Info Disclosure) | Validation/database error leakage | Backend API (department creation endpoint) | Detailed errors expose schema or business-rule internals |
-| T-5-007 | I (Info Disclosure) | Creation metadata exposure | Backend API (department creation endpoint) / Audit Logging | Sensitive internal identifiers leak to unauthorized observers |
-| T-5-008 | D (DoS) | Department creation flood | Backend API (department creation endpoint) / Database (department records and audit entries) | High-rate create operations exhaust application and DB resources |
-| T-5-009 | D (DoS) | Constraint contention amplification | Database (department records and audit entries) | Repeated conflicting writes cause lock contention and degradation |
-| T-5-010 | E (Privilege Escalation) | Broken RBAC on create endpoint | Authorization | `USER` role can create departments due to weak policy checks |
-| T-5-011 | E (Privilege Escalation) | Scope abuse by privileged role | Authorization | MANAGER creates departments outside assigned administrative scope |
-
----
-
-## DREAD Risk Ranking
-
-| Threat ID | Damage | Reproducibility | Exploitability | Affected Users | Discoverability | Score |
-|-----------|--------|----------------|---------------|---------------|----------------|-------|
-| T-5-010 | 10 | 8 | 7 | 9 | 8 | **8.4** |
-| T-5-002 | 9 | 7 | 7 | 9 | 7 | **7.8** |
-| T-5-008 | 8 | 8 | 7 | 8 | 7 | **7.6** |
-| T-5-003 | 8 | 8 | 7 | 8 | 7 | **7.6** |
-| T-5-004 | 7 | 8 | 7 | 7 | 7 | **7.2** |
-| T-5-006 | 6 | 8 | 7 | 7 | 8 | **7.2** |
-| T-5-011 | 8 | 7 | 6 | 8 | 6 | **7.0** |
-| T-5-001 | 8 | 6 | 6 | 8 | 6 | **6.8** |
-| T-5-009 | 7 | 7 | 6 | 7 | 6 | **6.6** |
-| T-5-005 | 6 | 6 | 5 | 6 | 5 | **5.6** |
-
----
-
-## Risk Prioritization
+## Risk Prioritization (Flow View)
 
 ### High Risk
-- T-5-010 Broken RBAC allowing unauthorized department creation
-- T-5-002 Forged privileged claims in auth context
-- T-5-008 Creation flood abuse
-- T-5-003 Payload tampering creating invalid or malicious records
+- T-007 Broken authorization on department creation
+- T-002 Privileged claim forgery and weak claim validation
+- T-013 High-rate create abuse
 
 ### Medium Risk
-- T-5-004 Duplicate/race-condition integrity issues
-- T-5-006 Detailed error disclosure
-- T-5-011 Scope abuse by privileged roles
+- T-005 Payload tampering
+- T-015 Race/uniqueness tampering
+- T-008 and T-009 disclosure via create responses/logging
 
 ### Low Risk
-- T-5-005 Repudiation issues (if create audit events remain complete and immutable)
+- T-010 Repudiation if create audit coverage is incomplete
 
 ---
 

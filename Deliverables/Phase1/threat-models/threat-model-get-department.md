@@ -60,62 +60,31 @@ System components:
 
 ---
 
-# 2. Identify and Rank Threats (STRIDE + DREAD)
+# 2. Threat Mapping
 
-## STRIDE Threat Table
+| Department GET Flow Focus | Threat IDs | Notes |
+|---|---|---|
+| Token and identity spoofing | T-001, T-002 | Covers stolen token and forged-claim access paths. |
+| Lookup tampering and IDOR | T-006, T-005 | Covers manipulated `{id}`/`{name}` access attempts. |
+| Authorization and scope bypass | T-007 | Covers missing role/scope enforcement on read endpoints. |
+| Information disclosure | T-008, T-009 | Covers over-broad responses and enumeration side channels. |
+| Availability abuse | T-013, T-014 | Covers read floods and probing amplification. |
+| Accountability | T-010 | Covers read-action repudiation and missing evidence. |
 
-| ID | STRIDE | Threat Description | Affected Component | Attack Scenario |
-|----|--------|-------------------|-------------------|----------------|
-| T-7-001 | S (Spoofing) | Stolen JWT used to read department data | Authentication / Backend API | Attacker reuses compromised bearer token to call list, by-id, or by-name endpoints |
-| T-7-002 | S (Spoofing) | Forged identity or role claims | Authentication | Weak token/claim validation allows attacker to appear as privileged caller |
-| T-7-003 | T (Tampering) | Lookup parameter tampering / IDOR | Backend API / Department Service | Attacker manipulates `{id}` or `{name}` to access departments outside allowed scope |
-| T-7-004 | T (Tampering) | Authorization-context tampering | Backend API / Authorization flow | Inconsistent trust in derived permissions enables unauthorized reads |
-| T-7-005 | R (Repudiation) | Caller denies sensitive read action | Logging and accountability process | Missing read-audit evidence prevents attribution of who accessed which department |
-| T-7-006 | I (Info Disclosure) | Over-broad department data exposure | Department Service / response mapping | Endpoints return fields or records beyond caller need-to-know |
-| T-7-007 | I (Info Disclosure) | Department enumeration via list and lookup behavior | Backend API responses | List results and distinct by-id/by-name errors reveal valid departments and naming patterns |
-| T-7-008 | D (DoS) | High-rate read abuse on GET endpoints | Backend API / Database | Repeated list/by-id/by-name requests consume app and DB resources |
-| T-7-009 | D (DoS) | UUID/name probing amplification | Authentication / Department Service / Database | Automated UUID scanning and name brute force trigger sustained validation and DB load |
-| T-7-010 | E (Privilege Escalation) | Broken access control on department GET endpoints | Authorization / Department Service | Low-privilege users read restricted department data via one or more GET endpoints |
-| T-7-011 | E (Privilege Escalation) | Cross-scope access bypass | Authorization policy | Caller accesses departments outside assigned organizational boundaries |
-
----
-
-## DREAD Risk Ranking
-
-| Threat ID | Damage | Reproducibility | Exploitability | Affected Users | Discoverability | Score |
-|-----------|--------|----------------|---------------|---------------|----------------|-------|
-| T-7-010 | 9 | 8 | 8 | 9 | 8 | **8.4** |
-| T-7-003 | 9 | 9 | 8 | 8 | 8 | **8.4** |
-| T-7-006 | 8 | 8 | 7 | 9 | 8 | **8.0** |
-| T-7-008 | 7 | 9 | 8 | 8 | 8 | **8.0** |
-| T-7-007 | 7 | 9 | 8 | 8 | 8 | **8.0** |
-| T-7-001 | 8 | 7 | 7 | 8 | 6 | **7.2** |
-| T-7-011 | 8 | 7 | 6 | 8 | 6 | **7.0** |
-| T-7-002 | 8 | 6 | 6 | 8 | 6 | **6.8** |
-| T-7-009 | 7 | 7 | 6 | 7 | 6 | **6.6** |
-| T-7-004 | 7 | 6 | 6 | 7 | 6 | **6.4** |
-| T-7-005 | 6 | 6 | 5 | 6 | 5 | **5.6** |
-
----
-
-## Risk Prioritization
+## Risk Prioritization (Flow View)
 
 ### High Risk
-- T-7-010 Broken access control on department GET endpoints
-- T-7-003 IDOR/lookup-parameter tampering on department identifiers
-- T-7-006 Over-broad department data exposure
-- T-7-007 Department enumeration through list and lookup response patterns
-- T-7-008 High-rate abuse of department GET endpoints
+- T-007 Broken access control on read endpoints
+- T-006 IDOR through lookup parameter manipulation
+- T-009 Over-broad department data exposure
 
 ### Medium Risk
-- T-7-001 Token misuse for unauthorized reads
-- T-7-011 Cross-scope access bypass
-- T-7-002 Forged identity/role claims
-- T-7-009 UUID/name probing load amplification
-- T-7-004 Authorization-context tampering
+- T-008 Enumeration behavior in list/by-id/by-name paths
+- T-013 and T-014 high-rate probing and read abuse
+- T-001/T-002 token misuse and forged claims
 
 ### Low Risk
-- T-7-005 Repudiation risk (low only when read-access evidence is not compliance-critical and telemetry is still sufficient for basic attribution)
+- T-010 Repudiation if read-audit coverage is insufficient
 
 ---
 
