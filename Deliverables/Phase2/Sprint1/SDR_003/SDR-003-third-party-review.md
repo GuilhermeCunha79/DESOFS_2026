@@ -17,6 +17,7 @@ The change must trigger a third‑party review when it introduces any of the fol
 
 ## Steps to take
 Before the approval, the following steps must be taken for each third‑party addition:
+
 ### Checklist
 #### Item
 - Type: (dependency | build-plugin | annotation-processor | docker-image | snippet | generated-code)
@@ -65,7 +66,7 @@ There is a verification script and CI gate that fails when:
 ##### How to run the gate locally
 ```powershell
 # From repo root
-powershell -ExecutionPolicy Bypass -File .\scripts\verify-third-party-review.ps1
+powershell -ExecutionPolicy Bypass -File .\Deliverables\Phase2\Sprint1\SDR_003\scripts\verify-third-party-review.ps1
 ```
 
 ## Third-party review discipline completion criteria
@@ -76,7 +77,7 @@ Third-party review discipline is complete when every third‑party addition has:
 
 ### Evidence recorded
 - **Checklist** – Add/update an entry for the item in the checklist
-- **Approval log (required for gating)** – Add/updated `Deliverables/Phase2/Sprint1/third-party/approvals.json`
+- **Approval log (required for gating)** – Add/updated `Deliverables/Phase2/Sprint1/SDR_003/approvals.json`
 
 
 
@@ -85,8 +86,8 @@ Third-party review discipline is complete when every third‑party addition has:
 
 **OR**
 - Each third-party addition has:
-    - a completed review (see `Deliverables/Phase2/Sprint1/SDR-003-third-party-review.md`)
-    - an entry in `Deliverables/Phase2/Sprint1/third-party/approvals.json`
+    - a completed review (see `Deliverables/Phase2/Sprint1/SDR_003/SDR-003-third-party-review.md`)
+    - an entry in `Deliverables/Phase2/Sprint1/SDR_003/approvals.json`
 
 ### Notes
 - If the CI gate fails with missing approvals, update `approvals.json` and add the supporting review evidence.

@@ -47,5 +47,5 @@ ASVS note: the scoped ASVS items from Phase 1 remain the validation baseline for
 | SDR-006 | Continuous dependency risk control | Enforce recurring dependency analysis, triage, and blocking rules for severe third-party findings. | High | To Do | Dev2 | SDR-003 |
 | SDR-007 | Mandatory DevSecOps pipeline | Integrate build, tests, secret scanning, static analysis, dependency analysis, and artifact scanning into required pre-merge checks. | High | To Do | Dev3 | SDR-004, SDR-005, SDR-006, SDR-008 |
 | SDR-008 | Security test expansion | Add the planned deny-path, abuse-case, traversal, safe-error, and runtime security tests for sprint scope. | High | To Do | Dev4 | FR-005, FR-008, SR-008, SR-009 |
-| SDR-009 | Security-focused peer review | Require explicit security review approval for security-impacting backlog items. | High | To Do | Dev5 | SDR-001 |
+| SDR-009 | Security-focused peer review | Require explicit security review approval for security-impacting backlog items. | High | Done | Dev5 | SDR-001 |
 | SDR-010 | Documentation and evidence upkeep | Update delivery evidence and security documentation whenever controls, tests, or policies change. | Medium | To Do | Dev5 | SDR-002, SDR-007, SDR-008 |
