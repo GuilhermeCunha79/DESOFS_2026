@@ -41,7 +41,7 @@ ASVS note: the scoped ASVS items from Phase 1 remain the validation baseline for
 | SR-014 | Injection-safe data access | Ensure query inputs are handled as data and cannot change intended data access behavior. | High | Done | Dev5 | - |
 | SDR-001 | Secure coding checklist | Adopt a lightweight secure coding checklist for each change and require it during review. | High | To Do | Dev3 | - |
 | SDR-002 | ASVS consultation and traceability | Record consulted ASVS items for security-impacting work and close remaining sprint-level traceability gaps. | High | To Do | Dev4 | SDR-001 |
-| SDR-003 | Third-party review discipline | Add a repeatable review step for new dependencies, external snippets, and generated external code before adoption. | Medium | To Do | Dev5 | - |
+| SDR-003 | Third-party review discipline | Add a repeatable review step for new dependencies, external snippets, and generated external code before adoption. | Medium | Done | Dev5 | - |
 | SDR-004 | Secret leak prevention controls | Add development-time secret handling, leak detection, and push-protection practices. | High | To Do | Dev4 | - |
 | SDR-005 | Automated static analysis and review gates | Enforce automated static analysis and code review security gates on every change. | High | To Do | Dev1 | SDR-001 |
 | SDR-006 | Continuous dependency risk control | Enforce recurring dependency analysis, triage, and blocking rules for severe third-party findings. | High | To Do | Dev2 | SDR-003 |
