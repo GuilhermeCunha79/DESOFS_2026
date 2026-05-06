@@ -39,6 +39,10 @@ ASVS note: the scoped ASVS items from Phase 1 remain the validation baseline for
 | SR-012 | Non-predictable identifiers | Use identifiers that reduce trivial enumeration of protected resources. | Medium | Done | Dev3 | - |
 | SR-013 | Uniqueness constraints | Reject duplicate identity and domain records through application and persistence rules. | Medium | Done | Dev3 | FR-001, FR-006 |
 | SR-014 | Injection-safe data access | Ensure query inputs are handled as data and cannot change intended data access behavior. | High | Done | Dev5 | - |
+| SR-015 | Auth and registration rate limiting | Enforce configurable rate limits for authentication and registration endpoints. | High | To Do | Dev4 | FR-001, FR-002 |
+| SR-016 | Token revocation support | Reject revoked tokens and invalidate sessions when required. | High | To Do | Dev4 | FR-002 |
+| SR-017 | Malicious upload protections | Reject uploaded content that fails type validation or security scanning rules. | High | To Do | Dev2 | FR-007 |
+| SR-018 | Secure bootstrap policy | Enforce controlled initial admin provisioning without weak defaults. | High | To Do | Dev5 | FR-011 |
 | SDR-001 | Secure coding checklist | Adopt a lightweight secure coding checklist for each change and require it during review. | High | To Do | Dev3 | - |
 | SDR-002 | ASVS consultation and traceability | Record consulted ASVS items for security-impacting work and close remaining sprint-level traceability gaps. | High | To Do | Dev4 | SDR-001 |
 | SDR-003 | Third-party review discipline | Add a repeatable review step for new dependencies, external snippets, and generated external code before adoption. | Medium | Done | Dev5 | - |
