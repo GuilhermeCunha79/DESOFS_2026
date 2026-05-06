@@ -200,9 +200,9 @@ Catalog note:
 | ST-113 | P2 | Unit/Integration | Audit events emitted for all sensitive operations | FR-010, SR-010 | T-010 |
 | ST-114 | P2 | Integration | Registration blocks role escalation attempts | FR-001, SR-011 | T-002, T-003, T-005, T-004 |
 | ST-115 | P3 | Security/Perf | Anti-automation behavior for auth/register | FR-002, SR-015 | T-001, T-002, T-005, T-011, T-019 |
-| ST-116 | P3 | Security | Malicious upload/content policy verification | FR-007, SR-007 | T-016, T-017, T-009, T-018, T-007 |
-| ST-117 | P3 | Security | Token revocation and post-revocation denial | FR-002, NFR-001, SR-003 | T-001, T-002, T-005, T-011, T-019 |
-| ST-118 | P1 | Operational/Security | Privileged bootstrap process hardening verification | FR-011 | T-004, T-002 |
+| ST-116 | P3 | Security | Malicious upload/content policy verification | FR-007, SR-007, SR-017 | T-016, T-017, T-009, T-018, T-007 |
+| ST-117 | P3 | Security | Token revocation and post-revocation denial | FR-002, NFR-001, SR-003, SR-016 | T-001, T-002, T-005, T-011, T-019 |
+| ST-118 | P1 | Operational/Security | Privileged bootstrap process hardening verification | FR-011, SR-018 | T-004, T-002 |
 | ST-119 | P2 | Container | Least-privilege runtime profile verification | NFR-005 | T-017, T-013 |
 | ST-120 | P2 | CI/Policy | CI gate coverage for build/test/security checks | NFR-004 | T-002, T-016, T-017 |
 | ST-121 | P1 | Integration | Unauthorized cross-context document access is denied | FR-008, SR-005, SR-012 | T-006, T-007, T-009, T-005, T-008, T-013, T-014 |
