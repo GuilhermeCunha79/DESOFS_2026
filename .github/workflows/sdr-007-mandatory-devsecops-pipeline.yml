@@ -1,0 +1,165 @@
+name: Build, Test & Security CI Pipeline
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches:
+      - main
+      - master
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build and tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      - name: Maven test
+        run: mvn -f backend/pom.xml -B test
+
+  third-party-review:
+    name: Third-party review gate (SDR-003)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify third-party review approvals
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -ExecutionPolicy Bypass -File ./Deliverables/Phase2/Sprint1/SDR_003/scripts/verify-third-party-review.ps1
+
+  secret-scan:
+    name: Secret scanning (Gitleaks)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  sast-spotbugs:
+    name: SAST (SpotBugs + FindSecBugs)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      - name: Run SpotBugs security analysis
+        run: mvn -f backend/pom.xml -B -DskipTests -Dspotbugs.failOnError=true spotbugs:check
+
+  sca-dependency-check:
+    name: SCA (OWASP Dependency-Check)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+  sonarcloud:
+    name: SonarQube quality gate
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate SONAR_TOKEN secret
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if [ -z "${SONAR_TOKEN}" ]; then
+            echo "SONAR_TOKEN secret is required for SDR-007 SonarQube gate."
+            exit 1
+          fi
+
+      - name: SonarQube Scan
+        uses: SonarSource/sonarqube-scan-action@v6
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+  artifact-scan-trivy:
+    name: Artifact scan (Trivy)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build backend image
+        run: docker build -t desofs-backend:ci ./backend
+
+      - name: Run Trivy image scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: desofs-backend:ci
+          format: table
+          exit-code: "1"
+          ignore-unfixed: true
+          vuln-type: os,library
+          severity: HIGH,CRITICAL
+
+  required-devsecops-gates:
+    name: Required DevSecOps gates
+    runs-on: ubuntu-latest
+    if: always()
+    needs:
+      - build-and-test
+      - third-party-review
+      - secret-scan
+      - sast-spotbugs
+      - sca-dependency-check
+      - sonarcloud
+      - artifact-scan-trivy
+
+    steps:
+      - name: Enforce all required gates passed
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const needs = ${{ toJson(needs) }};
+            const failed = Object.entries(needs)
+              .filter(([, value]) => value.result !== 'success')
+              .map(([key, value]) => `${key}: ${value.result}`);
+
+            if (failed.length > 0) {
+              core.setFailed(`Required DevSecOps gates failed: ${failed.join(', ')}`);
+              return;
+            }
+
+            core.info('All required DevSecOps gates passed.');

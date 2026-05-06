@@ -1,4 +1,4 @@
-name: SDR-009 Security Review Gate
+name: Security Review & Sensitive Change Gate
 
 on:
   pull_request:

@@ -1,31 +1,24 @@
-name: CI
+name: SDR-003 Third-Party Review Gate
 
 on:
-  push:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches:
+      - main
+      - master
 
 jobs:
-  build-and-test:
-    runs-on: windows-latest
+  third-party-review:
+    name: SDR-003 third-party approval gate
+    runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-          cache: maven
-
-      - name: SDR-003 third-party approval gate
+      - name: Run SDR-003 approval verification
         shell: pwsh
         run: |
-          pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-third-party-review.ps1
-
-      - name: Build + unit tests
-        shell: pwsh
-        run: |
-          mvn -f .\backend\pom.xml -B test
+          pwsh -NoProfile -ExecutionPolicy Bypass -File ./Deliverables/Phase2/Sprint1/SDR_003/scripts/verify-third-party-review.ps1
 

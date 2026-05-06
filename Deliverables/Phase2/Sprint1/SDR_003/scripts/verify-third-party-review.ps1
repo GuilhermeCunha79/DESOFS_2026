@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
   SDR-003 gate: verifies that every third-party dependency/plugin/image currently referenced by the repo
-  has a corresponding approved entry in Deliverables/Phase2/Sprint1/third-party/approvals.json.
+  has a corresponding approved entry in Deliverables/Phase2/Sprint1/SDR_003/approvals.json.
 
 .DESCRIPTION
   This script is intentionally strict:
@@ -41,8 +41,12 @@ function Test-IsFloatingVersion([string]$Version) {
 }
 
 function Get-RepoRoot {
-  # scripts/verify-third-party-review.ps1 -> repo root
-  return (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+  # Walk up from Deliverables/Phase2/Sprint1/SDR_003/scripts to repo root.
+  $root = $PSScriptRoot
+  for ($i = 0; $i -lt 5; $i++) {
+    $root = Split-Path -Parent $root
+  }
+  return (Resolve-Path $root).Path
 }
 
 function Add-FoundItem {
@@ -63,10 +67,10 @@ function Add-FoundItem {
 }
 
 $repoRoot = Get-RepoRoot
-$pomPath = Join-Path $repoRoot 'backend\pom.xml'
-$approvalsPath = Join-Path $repoRoot 'Deliverables\Phase2\Sprint1\third-party\approvals.json'
+$pomPath = Join-Path (Join-Path $repoRoot 'backend') 'pom.xml'
+$approvalsPath = Join-Path (Join-Path (Join-Path (Join-Path (Join-Path $repoRoot 'Deliverables') 'Phase2') 'Sprint1') 'SDR_003') 'approvals.json'
 $composePath = Join-Path $repoRoot 'docker-compose.yml'
-$backendDockerfilePath = Join-Path $repoRoot 'backend\\Dockerfile'
+$backendDockerfilePath = Join-Path (Join-Path $repoRoot 'backend') 'Dockerfile'
 
 if (-not (Test-Path $pomPath)) { Fail "Missing backend/pom.xml at $pomPath" }
 if (-not (Test-Path $approvalsPath)) { Fail "Missing approvals.json at $approvalsPath" }

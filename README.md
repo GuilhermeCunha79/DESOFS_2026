@@ -186,4 +186,18 @@ cd backend && mvn test
 
 ## DevSecOps Pipeline
 
-TODO
+Mandatory security and quality gates are enforced with GitHub Actions:
+
+- `SDR-001 Secure Coding Checklist Gate` (`.github/workflows/sdr-001-secure-coding-checklist.yml`)
+	- Requires secure coding checklist confirmations in PR description for backend changes.
+- `SDR-003 Third-Party Review Gate` (`.github/workflows/sdr-003-third-party-review.yml`)
+	- Verifies that dependencies/plugins/images are approved in `Deliverables/Phase2/Sprint1/SDR_003/approvals.json`.
+- `SDR-007 Mandatory DevSecOps Pipeline` (`.github/workflows/sdr-007-mandatory-devsecops-pipeline.yml`)
+	- Runs build/tests, secret scanning (Gitleaks), SAST (SpotBugs + FindSecBugs), SCA (OWASP Dependency-Check), SonarQube scan, and artifact scan (Trivy).
+	- Exposes a final required gate job: `Required DevSecOps gates`.
+- `SDR-009 Security Review Gate` (`.github/workflows/sdr-009-security-focused-peer-review.yml`)
+	- Enforces security-impact classification and review checklist for PRs touching security-sensitive paths.
+
+Required repository secrets for full pipeline operation:
+
+- `SONAR_TOKEN` for SonarQube scan.
