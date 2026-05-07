@@ -1,6 +1,6 @@
 # SDR-009 support: CODEOWNERS for security-impacting areas
 
-* @Franciscopeixoto47
+* @Franciscopeixoto47 @andrereis26 @DiogoSilva1013 @GuilhermeCunha79 @KirinDev
 
 # Security-critical backend areas
 /backend/src/main/java/com/desofs/project/config/ @Franciscopeixoto47 @andrereis26 @DiogoSilva1013 @GuilhermeCunha79 @KirinDev
