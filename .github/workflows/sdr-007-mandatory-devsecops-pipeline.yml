@@ -109,7 +109,7 @@ jobs:
       - name: Run OWASP Dependency-Check
         env:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
-        run: mvn -f backend/pom.xml -B -DskipTests "-DnvdApiKey=${NVD_API_KEY}" dependency-check:check
+        run: mvn -f backend/pom.xml -B -DskipTests "-DnvdApiKey=${NVD_API_KEY}" -DnvdApiDelay=12000 -DnvdMaxRetryCount=30 dependency-check:check
 
   sonarcloud:
     name: SonarQube quality gate

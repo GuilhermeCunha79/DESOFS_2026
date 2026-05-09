@@ -157,6 +157,9 @@
                 <configuration>
                     <format>HTML</format>
                     <failBuildOnCVSS>9</failBuildOnCVSS>
+                    <nvdApiKey>${env.NVD_API_KEY}</nvdApiKey>
+                    <nvdApiDelay>12000</nvdApiDelay>
+                    <nvdMaxRetryCount>30</nvdMaxRetryCount>
                 </configuration>
             </plugin>
         </plugins>
