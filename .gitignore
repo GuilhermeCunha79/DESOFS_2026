@@ -33,3 +33,6 @@ logs/
 # Local environment
 .env
 .env.local
+
+# Local helper scripts
+.github/workflows/run.sh
