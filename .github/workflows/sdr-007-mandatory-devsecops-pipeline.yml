@@ -76,19 +76,6 @@ jobs:
           distribution: temurin
           java-version: "17"
           cache: maven
-          server-id: ossindex
-          server-username: OSSINDEX_USERNAME
-          server-password: OSSINDEX_TOKEN
-        env:
-          OSSINDEX_USERNAME: ${{ secrets.OSSINDEX_USERNAME }}
-          OSSINDEX_TOKEN: ${{ secrets.OSSINDEX_TOKEN }}
-
-      - name: Cache Dependency-Check data
-        uses: actions/cache@v4
-        with:
-          path: ~/.owasp/dependency-check-data
-          key: ${{ runner.os }}-dependency-check-${{ hashFiles('backend/pom.xml') }}
-          restore-keys: ${{ runner.os }}-dependency-check-
 
       - name: Run SpotBugs security analysis
         run: mvn -f backend/pom.xml -B -DskipTests -Dspotbugs.failOnError=true spotbugs:check
@@ -109,6 +96,19 @@ jobs:
           distribution: temurin
           java-version: "17"
           cache: maven
+          server-id: ossindex
+          server-username: OSSINDEX_USERNAME
+          server-password: OSSINDEX_TOKEN
+        env:
+          OSSINDEX_USERNAME: ${{ secrets.OSSINDEX_USERNAME }}
+          OSSINDEX_TOKEN: ${{ secrets.OSSINDEX_TOKEN }}
+
+      - name: Cache Dependency-Check data
+        uses: actions/cache@v4
+        with:
+          path: ~/.owasp/dependency-check-data
+          key: ${{ runner.os }}-dependency-check-${{ hashFiles('backend/pom.xml') }}
+          restore-keys: ${{ runner.os }}-dependency-check-
 
       - name: Validate NVD_API_KEY secret
         env:
