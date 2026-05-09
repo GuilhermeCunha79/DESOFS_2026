@@ -28,6 +28,13 @@ jobs:
           java-version: "17"
           cache: maven
 
+      - name: Cache Dependency-Check data
+        uses: actions/cache@v4
+        with:
+          path: ~/.owasp/dependency-check-data
+          key: ${{ runner.os }}-dependency-check-${{ hashFiles('backend/pom.xml') }}
+          restore-keys: ${{ runner.os }}-dependency-check-
+
       - name: Maven test
         run: mvn -f backend/pom.xml -B test
 
