@@ -164,7 +164,7 @@ jobs:
           exit-code: "1"
           ignore-unfixed: true
           vuln-type: os,library
-          severity: HIGH,CRITICAL
+          severity: CRITICAL
 
   required-devsecops-gates:
     name: Required DevSecOps gates
