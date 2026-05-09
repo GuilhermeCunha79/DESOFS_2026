@@ -161,6 +161,7 @@
                     <nvdApiDelay>12000</nvdApiDelay>
                     <nvdMaxRetryCount>30</nvdMaxRetryCount>
                     <dataDirectory>${user.home}/.owasp/dependency-check-data</dataDirectory>
+                    <ossIndexServerId>ossindex</ossIndexServerId>
                 </configuration>
             </plugin>
         </plugins>
