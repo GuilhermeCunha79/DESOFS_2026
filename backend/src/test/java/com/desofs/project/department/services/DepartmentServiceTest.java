@@ -25,6 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anySet;
+import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -87,6 +88,8 @@ class DepartmentServiceTest {
 
         assertThat(result.getName()).isEqualTo("Engineering");
         assertThat(result.getManagers()).isNotNull();
+        verify(auditService).log(eq("CREATE"), eq("Department"), eq(department.getId().toString()),
+                eq(managerUser.getId()), contains("Engineering"));
     }
 
     @Test
@@ -108,6 +111,8 @@ class DepartmentServiceTest {
 
         assertThat(result.getId()).isEqualTo(department.getId());
         verify(userRepository).save(normalUser);
+        verify(auditService).log(eq("JOIN"), eq("Department"), eq(department.getId().toString()),
+                eq(normalUser.getId()), contains("Engineering"));
     }
 
     @Test

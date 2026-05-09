@@ -22,7 +22,7 @@ ASVS note: the scoped ASVS items from Phase 1 remain the validation baseline for
 | NFR-001 | Stateless API behavior | Keep normal API authorization stateless and independent of server-side session state. | High | Done   | Dev4 | FR-002 |
 | NFR-002 | Configurable upload limits | Enforce environment-specific upload size limits consistently across document intake flows. | Medium | Done   | Dev2 | FR-007 |
 | NFR-003 | Repeatable schema evolution | Manage data model changes through versioned, repeatable migration steps. | Medium | Done   | Dev3 | - |
-| NFR-004 | Automated build and security gates | Validate every change through automated build, test, and security analysis gates before merge. | High | To Do  | Dev3 | SDR-005, SDR-006, SDR-007, SDR-008 |
+| NFR-004 | Automated build and security gates | Validate every change through automated build, test, and security analysis gates before merge. | High | Done   | Dev3 | SDR-005, SDR-006, SDR-007, SDR-008 |
 | NFR-005 | Least-privilege runtime execution | Run the application with the minimum privileges required for normal operation. | Medium | Done   | Dev5 | - |
 | NFR-006 | Minimal response disclosure | Return only the data required for API use and avoid leaking internal implementation details. | High | Done   | Dev4 | SR-009 |
 | SR-001 | Secure password storage | Store passwords only as adaptive one-way hashes. | High | Done   | Dev4 | FR-001 |
@@ -43,13 +43,13 @@ ASVS note: the scoped ASVS items from Phase 1 remain the validation baseline for
 | SR-016 | Token revocation support | Reject revoked tokens and invalidate sessions when required. | High | To Do  | Dev4 | FR-002 |
 | SR-017 | Malicious upload protections | Reject uploaded content that fails type validation or security scanning rules. | High | To Do  | Dev2 | FR-007 |
 | SR-018 | Secure bootstrap policy | Enforce controlled initial admin provisioning without weak defaults. | High | To Do  | Dev5 | FR-011 |
-| SDR-001 | Secure coding checklist | Adopt a lightweight secure coding checklist for each change and require it during review. | High | To Do  | Dev3 | - |
+| SDR-001 | Secure coding checklist | Adopt a lightweight secure coding checklist for each change and require it during review. | High | Done   | Dev3 | - |
 | SDR-002 | ASVS consultation and traceability | Record consulted ASVS items for security-impacting work and close remaining sprint-level traceability gaps. | High | To Do  | Dev4 | SDR-001 |
 | SDR-003 | Third-party review discipline | Add a repeatable review step for new dependencies, external snippets, and generated external code before adoption. | Medium | Done   | Dev5 | - |
 | SDR-004 | Secret leak prevention controls | Add development-time secret handling, leak detection, and push-protection practices. | High | To Do  | Dev4 | - |
 | SDR-005 | Automated static analysis and review gates | Enforce automated static analysis and code review security gates on every change. | High | To Do  | Dev1 | SDR-001 |
 | SDR-006 | Continuous dependency risk control | Enforce recurring dependency analysis, triage, and blocking rules for severe third-party findings. | High | To Do  | Dev2 | SDR-003 |
-| SDR-007 | Mandatory DevSecOps pipeline | Integrate build, tests, secret scanning, static analysis, dependency analysis, and artifact scanning into required pre-merge checks. | High | To Do  | Dev3 | SDR-004, SDR-005, SDR-006, SDR-008 |
+| SDR-007 | Mandatory DevSecOps pipeline | Integrate build, tests, secret scanning, static analysis, dependency analysis, and artifact scanning into required pre-merge checks. | High | Done   | Dev3 | SDR-004, SDR-005, SDR-006, SDR-008 |
 | SDR-008 | Security test expansion | Add the planned deny-path, abuse-case, traversal, safe-error, and runtime security tests for sprint scope. | High | To Do  | Dev4 | FR-005, FR-008, SR-008, SR-009 |
 | SDR-009 | Security-focused peer review | Require explicit security review approval for security-impacting backlog items. | High | Done   | Dev5 | SDR-001 |
 | SDR-010 | Documentation and evidence upkeep | Update delivery evidence and security documentation whenever controls, tests, or policies change. | Medium | Done   | Dev5 | SDR-002, SDR-007, SDR-008 |

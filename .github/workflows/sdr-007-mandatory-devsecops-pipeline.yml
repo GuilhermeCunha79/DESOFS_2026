@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   build-and-test:
@@ -37,11 +38,13 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Verify third-party review approvals
         shell: pwsh
         run: |
-          pwsh -NoProfile -ExecutionPolicy Bypass -File ./Deliverables/Phase2/Sprint1/SDR_003/scripts/verify-third-party-review.ps1
+          pwsh -NoProfile -ExecutionPolicy Bypass -File ./Deliverables/Phase2/Sprint1/SDR-003/scripts/verify-third-party-review.ps1
 
   secret-scan:
     name: Secret scanning (Gitleaks)
@@ -89,6 +92,20 @@ jobs:
           distribution: temurin
           java-version: "17"
           cache: maven
+
+      - name: Validate NVD_API_KEY secret
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        run: |
+          if [ -z "${NVD_API_KEY}" ]; then
+            echo "NVD_API_KEY secret is required for SDR-007 OWASP Dependency-Check gate."
+            exit 1
+          fi
+
+      - name: Run OWASP Dependency-Check
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        run: mvn -f backend/pom.xml -B -DskipTests "-DnvdApiKey=${NVD_API_KEY}" dependency-check:check
 
   sonarcloud:
     name: SonarQube quality gate

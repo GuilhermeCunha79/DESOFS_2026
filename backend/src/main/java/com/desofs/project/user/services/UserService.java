@@ -54,7 +54,8 @@ public class UserService implements IUserService {
                 .build();
 
         User saved = userRepository.save(user);
-        auditService.log("REGISTER", "User", saved.getId().toString(), null, "User registered: " + saved.getUsername());
+        auditService.log("REGISTER", "User", saved.getId().toString(), saved.getId(),
+                "User registered: " + saved.getUsername());
         return userDtoMapper.toDto(saved);
     }
 
@@ -93,7 +94,8 @@ public class UserService implements IUserService {
         }
 
         User saved = userRepository.save(user);
-        auditService.log("UPDATE", "User", saved.getId().toString(), null, "User updated by: " + currentUsername);
+        auditService.log("UPDATE", "User", saved.getId().toString(), currentUser.getId(),
+                "User updated by: " + currentUsername);
         return userDtoMapper.toDto(saved);
     }
 }

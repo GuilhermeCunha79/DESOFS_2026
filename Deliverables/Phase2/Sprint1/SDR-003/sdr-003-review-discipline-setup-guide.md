@@ -68,3 +68,12 @@ To make the review step repeatable, apply the same sequence whenever a new depen
 3. Check repository alerts in GitHub Dependabot.
 4. Review any Dependabot pull request before merge.
 5. Record the decision in the pull request, issue, or task comment.
+
+## 4. Automated gate support
+The repository includes a pull-request gate script:
+
+- `Deliverables/Phase2/Sprint1/SDR-003/scripts/verify-third-party-review.ps1`
+
+The script checks dependency, workflow, container, and external-source adoption files changed in a pull request. When those files change, the pull request body must confirm either that no new third-party items were introduced or that SDR-003 review evidence and approvals were updated.
+
+This script is called by the SDR-007 DevSecOps workflow and supports repeatable evidence for third-party review discipline.

@@ -46,12 +46,7 @@ public class AuthController {
     @PostMapping("/register")
     public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
         UserDto user = userService.register(request);
-        String token = jwtService.generateToken(
-                org.springframework.security.core.userdetails.User.withUsername(user.getUsername())
-                        .password("")
-                        .authorities("ROLE_" + user.getRole())
-                        .build()
-        );
+        String token = jwtService.generateToken(user.getUsername());
 
         return ResponseEntity.status(HttpStatus.CREATED).body(AuthResponse.builder()
                 .token(token)
