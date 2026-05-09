@@ -96,7 +96,7 @@ class UserServiceTest {
         assertThat(result).isNotNull();
         assertThat(result.getUsername()).isEqualTo("testuser");
         verify(userRepository).save(any(User.class));
-        verify(auditService).log(eq("REGISTER"), eq("User"), eq(testUserId.toString()), isNull(), contains("testuser"));
+        verify(auditService).log(eq("REGISTER"), eq("User"), eq(testUserId.toString()), eq(testUserId), contains("testuser"));
     }
 
     @Test

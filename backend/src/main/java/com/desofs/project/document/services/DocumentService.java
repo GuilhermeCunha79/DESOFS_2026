@@ -18,6 +18,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.nio.file.InvalidPathException;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
 import java.util.UUID;
@@ -251,7 +253,16 @@ public class DocumentService implements IDocumentService {
         if (filename == null || filename.isBlank()) {
             return "unnamed";
         }
-        String name = Paths.get(filename).getFileName().toString();
+        String name;
+        try {
+            Path fileName = Paths.get(filename).getFileName();
+            if (fileName == null) {
+                return "unnamed";
+            }
+            name = fileName.toString();
+        } catch (InvalidPathException ex) {
+            return "unnamed";
+        }
         name = name.replaceAll("[^a-zA-Z0-9._\\-]", "_");
         if (name.length() > MAX_FILENAME_LENGTH) {
             name = name.substring(0, MAX_FILENAME_LENGTH);

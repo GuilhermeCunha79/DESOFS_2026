@@ -18,6 +18,13 @@ public class AuditService implements IAuditService {
     @Override
     @Transactional
     public AuditLog log(String action, String entityType, String entityId, UUID userId, String details) {
+        if (isBlank(action) || isBlank(entityType) || isBlank(entityId)) {
+            throw new IllegalArgumentException("Audit action and target are required");
+        }
+        if (userId == null) {
+            throw new IllegalArgumentException("Audit actor is required");
+        }
+
         AuditLog log = AuditLog.builder()
                 .action(action)
                 .entityType(entityType)
@@ -26,6 +33,10 @@ public class AuditService implements IAuditService {
                 .details(details)
                 .build();
         return auditRepository.save(log);
+    }
+
+    private boolean isBlank(String value) {
+        return value == null || value.isBlank();
     }
 
     @Override

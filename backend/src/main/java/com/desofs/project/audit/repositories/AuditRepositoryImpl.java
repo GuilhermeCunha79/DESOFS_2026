@@ -24,15 +24,12 @@ public class AuditRepositoryImpl implements AuditRepository {
     @Override
     @Transactional
     public AuditLog save(AuditLog log) {
-        AuditLogEntity entity = persistenceMapper.toEntity(log);
-        AuditLogEntity saved;
-        if (entity.getId() == null) {
-            entityManager.persist(entity);
-            saved = entity;
-        } else {
-            saved = entityManager.merge(entity);
+        if (log.getId() != null) {
+            throw new UnsupportedOperationException("Audit logs are append-only");
         }
-        return persistenceMapper.toDomain(saved);
+        AuditLogEntity entity = persistenceMapper.toEntity(log);
+        entityManager.persist(entity);
+        return persistenceMapper.toDomain(entity);
     }
 
     @Override

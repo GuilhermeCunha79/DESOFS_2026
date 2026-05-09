@@ -7,7 +7,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.2.5</version>
+        <version>3.5.14</version>
         <relativePath/>
     </parent>
 
@@ -144,7 +144,8 @@
                     </plugins>
                     <effort>Max</effort>
                     <threshold>Medium</threshold>
-                    <failOnError>false</failOnError>
+                    <failOnError>true</failOnError>
+                    <excludeFilterFile>${project.basedir}/config/spotbugs-exclude.xml</excludeFilterFile>
                     <xmlOutput>true</xmlOutput>
                 </configuration>
             </plugin>
@@ -152,10 +153,15 @@
             <plugin>
                 <groupId>org.owasp</groupId>
                 <artifactId>dependency-check-maven</artifactId>
-                <version>9.0.9</version>
+                <version>12.1.0</version>
                 <configuration>
                     <format>HTML</format>
                     <failBuildOnCVSS>9</failBuildOnCVSS>
+                    <nvdApiKey>${env.NVD_API_KEY}</nvdApiKey>
+                    <nvdApiDelay>12000</nvdApiDelay>
+                    <nvdMaxRetryCount>30</nvdMaxRetryCount>
+                    <dataDirectory>${user.home}/.owasp/dependency-check-data</dataDirectory>
+                    <ossindexAnalyzerEnabled>false</ossindexAnalyzerEnabled>
                 </configuration>
             </plugin>
         </plugins>
