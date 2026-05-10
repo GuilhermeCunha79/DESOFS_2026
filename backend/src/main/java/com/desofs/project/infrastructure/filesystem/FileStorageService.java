@@ -1,5 +1,6 @@
 package com.desofs.project.infrastructure.filesystem;
 
+import com.desofs.project.shared.exceptions.InvalidFilePathException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -19,7 +20,7 @@ public class FileStorageService {
         Path basePath = Paths.get(baseStoragePath).toAbsolutePath().normalize();
         Path resolved = basePath.resolve(Paths.get(directoryPath).normalize()).normalize();
         if (!resolved.startsWith(basePath)) {
-            throw new SecurityException("Path traversal attempt detected");
+            throw new InvalidFilePathException();
         }
         Files.createDirectories(resolved);
     }
@@ -28,12 +29,12 @@ public class FileStorageService {
         Path basePath = Paths.get(baseStoragePath).toAbsolutePath().normalize();
         Path dirPath = Paths.get(directory).toAbsolutePath().normalize();
         if (!dirPath.startsWith(basePath)) {
-            throw new SecurityException("Path traversal attempt detected");
+            throw new InvalidFilePathException();
         }
         Files.createDirectories(dirPath);
         Path filePath = dirPath.resolve(filename).normalize();
         if (!filePath.startsWith(dirPath)) {
-            throw new SecurityException("Path traversal attempt detected in filename");
+            throw new InvalidFilePathException();
         }
         Files.write(filePath, content, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
         return filePath.toAbsolutePath().toString();
@@ -43,7 +44,7 @@ public class FileStorageService {
         Path basePath = Paths.get(baseStoragePath).toAbsolutePath().normalize();
         Path resolved = Paths.get(filepath).toAbsolutePath().normalize();
         if (!resolved.startsWith(basePath)) {
-            throw new SecurityException("Path traversal attempt detected");
+            throw new InvalidFilePathException();
         }
         return Files.readAllBytes(resolved);
     }
@@ -52,7 +53,7 @@ public class FileStorageService {
         Path basePath = Paths.get(baseStoragePath).toAbsolutePath().normalize();
         Path resolved = Paths.get(filepath).toAbsolutePath().normalize();
         if (!resolved.startsWith(basePath)) {
-            throw new SecurityException("Path traversal attempt detected");
+            throw new InvalidFilePathException();
         }
         Files.deleteIfExists(resolved);
     }

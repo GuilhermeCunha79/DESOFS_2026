@@ -8,11 +8,16 @@ import com.desofs.project.document.mapper.DocumentDtoMapper;
 import com.desofs.project.document.model.Document;
 import com.desofs.project.document.repositories.DocumentRepository;
 import com.desofs.project.infrastructure.filesystem.FileStorageService;
+import com.desofs.project.shared.exceptions.DepartmentNotFoundException;
+import com.desofs.project.shared.exceptions.DocumentNotFoundException;
+import com.desofs.project.shared.exceptions.EmptyFileException;
+import com.desofs.project.shared.exceptions.UserNotFoundException;
 import com.desofs.project.user.model.Role;
 import com.desofs.project.user.model.User;
 import com.desofs.project.user.repositories.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -43,10 +48,10 @@ public class DocumentService implements IDocumentService {
     @Transactional
     public DocumentDto upload(MultipartFile file, String username, UUID departmentId) throws IOException {
         if (file.isEmpty()) {
-            throw new IllegalArgumentException("File must not be empty");
+            throw new EmptyFileException();
         }
         User owner = userRepository.findByUsername(username)
-                .orElseThrow(() -> new IllegalArgumentException("User not found: " + username));
+                .orElseThrow(() -> new UserNotFoundException(username));
 
         Department department = resolveUploadDepartment(owner, departmentId);
 
@@ -76,13 +81,13 @@ public class DocumentService implements IDocumentService {
     @Transactional(readOnly = true)
     public DocumentDto getDocument(UUID id, String username) {
         Document document = documentRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Document not found: " + id));
+                .orElseThrow(() -> new DocumentNotFoundException(id));
 
         User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new IllegalArgumentException("User not found: " + username));
+                .orElseThrow(() -> new UserNotFoundException(username));
 
         if (!canAccessDocument(user, document)) {
-            throw new SecurityException("Access denied");
+            throw new AccessDeniedException("Access denied");
         }
 
         return documentDtoMapper.toDto(document);
@@ -92,7 +97,7 @@ public class DocumentService implements IDocumentService {
     @Transactional(readOnly = true)
     public List<DocumentDto> listDocuments(String username) {
         User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new IllegalArgumentException("User not found: " + username));
+                .orElseThrow(() -> new UserNotFoundException(username));
 
         List<Document> documents = documentRepository.findAll().stream()
                 .filter(document -> canAccessDocument(user, document))
@@ -105,17 +110,17 @@ public class DocumentService implements IDocumentService {
     @Transactional
     public DocumentDto replaceDocument(UUID id, MultipartFile file, String username) throws IOException {
         if (file.isEmpty()) {
-            throw new IllegalArgumentException("File must not be empty");
+            throw new EmptyFileException();
         }
 
         Document document = documentRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Document not found: " + id));
+                .orElseThrow(() -> new DocumentNotFoundException(id));
 
         User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new IllegalArgumentException("User not found: " + username));
+                .orElseThrow(() -> new UserNotFoundException(username));
 
         if (!canReplaceDocument(user, document)) {
-            throw new SecurityException("Access denied");
+            throw new AccessDeniedException("Access denied");
         }
 
         String originalFilename = sanitizeFilename(file.getOriginalFilename());
@@ -145,13 +150,13 @@ public class DocumentService implements IDocumentService {
     @Transactional
     public void deleteDocument(UUID id, String username) throws IOException {
         Document document = documentRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Document not found: " + id));
+                .orElseThrow(() -> new DocumentNotFoundException(id));
 
         User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new IllegalArgumentException("User not found: " + username));
+                .orElseThrow(() -> new UserNotFoundException(username));
 
         if (!canDeleteDocument(user, document)) {
-            throw new SecurityException("Access denied");
+            throw new AccessDeniedException("Access denied");
         }
 
         fileStorageService.deleteFile(document.getFilepath());
@@ -169,7 +174,7 @@ public class DocumentService implements IDocumentService {
         }
 
         Department department = departmentRepository.findById(departmentId)
-                .orElseThrow(() -> new IllegalArgumentException("Department not found: " + departmentId));
+                .orElseThrow(() -> new DepartmentNotFoundException(departmentId.toString()));
 
         if (owner.getRole() == Role.ADMIN) {
             return department;
@@ -181,7 +186,7 @@ public class DocumentService implements IDocumentService {
             boolean belongsToDepartment = owner.getDepartments().stream()
                     .anyMatch(dept -> dept.getId().equals(department.getId()));
             if (!isDepartmentManager && !belongsToDepartment) {
-                throw new SecurityException("Access denied");
+                throw new AccessDeniedException("Access denied");
             }
             return department;
         }
