@@ -101,6 +101,9 @@ public class DocumentService implements IDocumentService {
             throw new SecurityException("Access denied");
         }
 
+        auditService.log("DOWNLOAD", "Document", document.getId().toString(), user.getId(),
+                "Document downloaded: " + document.getFilename());
+
         return fileStorageService.readFile(document.getFilepath());
     }
 
