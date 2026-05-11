@@ -53,7 +53,15 @@ public class UserEntity {
     @JoinTable(
             name = "department_members",
             joinColumns = @JoinColumn(name = "user_id"),
-            inverseJoinColumns = @JoinColumn(name = "department_id")
+            inverseJoinColumns = @JoinColumn(name = "department_id"),
+            foreignKey = @ForeignKey(
+                name = "fk_department_members_user",
+                foreignKeyDefinition = "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+            ),
+            inverseForeignKey = @ForeignKey(
+                name = "fk_department_members_department",
+                foreignKeyDefinition = "FOREIGN KEY (department_id) REFERENCES departments(id) ON DELETE CASCADE"
+            )
     )
     @ToString.Exclude
     @EqualsAndHashCode.Exclude

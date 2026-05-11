@@ -32,7 +32,15 @@ public class DepartmentEntity {
     @JoinTable(
             name = "department_managers",
             joinColumns = @JoinColumn(name = "department_id"),
-            inverseJoinColumns = @JoinColumn(name = "user_id")
+            inverseJoinColumns = @JoinColumn(name = "user_id"),
+            foreignKey = @ForeignKey(
+                name = "fk_department_managers_department",
+                foreignKeyDefinition = "FOREIGN KEY (department_id) REFERENCES departments(id) ON DELETE CASCADE"
+            ),
+            inverseForeignKey = @ForeignKey(
+                name = "fk_department_managers_user",
+                foreignKeyDefinition = "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+            )
     )
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
