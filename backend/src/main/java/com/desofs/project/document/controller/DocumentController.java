@@ -46,6 +46,15 @@ public class DocumentController {
         return ResponseEntity.ok(dto);
     }
 
+    @GetMapping("/{id}/download")
+    public ResponseEntity<byte[]> downloadDocument(@PathVariable UUID id,
+                                                   @AuthenticationPrincipal UserDetails userDetails) throws IOException {
+        byte[] fileData = documentService.downloadDocument(id, userDetails.getUsername());
+        return ResponseEntity.ok()
+                .header("Content-Disposition", "attachment; filename=\"" + id + "\"")
+                .body(fileData);
+    }
+
     @GetMapping
     public ResponseEntity<List<DocumentDto>> listDocuments(@AuthenticationPrincipal UserDetails userDetails) {
         List<DocumentDto> documents = documentService.listDocuments(userDetails.getUsername());
