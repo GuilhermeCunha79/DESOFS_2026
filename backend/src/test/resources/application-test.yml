@@ -20,3 +20,6 @@ app:
     expiration: 86400000
   file-storage:
     path: /tmp/desofs-test-storage
+
+bucket4j:
+  cache-to-use: jcache
