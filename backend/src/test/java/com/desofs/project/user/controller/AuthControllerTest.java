@@ -42,6 +42,20 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.username").value("integrationuser"));
     }
 
+        @Test
+        void register_WithInvalidData_Returns400() throws Exception {
+                RegisterRequest request = new RegisterRequest();
+                request.setUsername("in");
+                request.setEmail("invalid-email");
+                request.setPassword("short");
+
+                mockMvc.perform(post("/api/auth/register")
+                                                .contentType(MediaType.APPLICATION_JSON)
+                                                .content(objectMapper.writeValueAsString(request)))
+                                .andExpect(status().isBadRequest())
+                                .andExpect(jsonPath("$.type").value("about:validation-error"));
+        }
+
     @Test
     void logout_WithoutToken_Returns401() throws Exception {
         mockMvc.perform(post("/api/auth/logout"))
@@ -71,4 +85,43 @@ class AuthControllerTest {
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isNoContent());
     }
+
+        @Test
+        void login_WithMissingPassword_Returns400() throws Exception {
+                LoginRequest request = new LoginRequest();
+                request.setUsername("missingpass");
+                request.setPassword("");
+
+                mockMvc.perform(post("/api/auth/login")
+                                                .contentType(MediaType.APPLICATION_JSON)
+                                                .content(objectMapper.writeValueAsString(request)))
+                                .andExpect(status().isBadRequest())
+                                .andExpect(jsonPath("$.type").value("about:validation-error"));
+        }
+
+        @Test
+        void login_WithWrongPassword_Returns401AndSafeMessage() throws Exception {
+                long suffix = System.currentTimeMillis();
+
+                RegisterRequest request = new RegisterRequest();
+                request.setUsername("loginuser" + suffix);
+                request.setEmail("login" + suffix + "@example.com");
+                request.setPassword("password123");
+
+                mockMvc.perform(post("/api/auth/register")
+                                                .contentType(MediaType.APPLICATION_JSON)
+                                                .content(objectMapper.writeValueAsString(request)))
+                                .andExpect(status().isCreated());
+
+                LoginRequest loginRequest = new LoginRequest();
+                loginRequest.setUsername(request.getUsername());
+                loginRequest.setPassword("wrongpassword");
+
+                mockMvc.perform(post("/api/auth/login")
+                                                .contentType(MediaType.APPLICATION_JSON)
+                                                .content(objectMapper.writeValueAsString(loginRequest)))
+                                .andExpect(status().isUnauthorized())
+                                .andExpect(jsonPath("$.type").value("about:authentication-failed"))
+                                .andExpect(jsonPath("$.detail").value("Invalid credentials"));
+        }
 }

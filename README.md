@@ -103,15 +103,15 @@ The API will be available at `http://localhost:8080`.
 ### Local Development
 
 ```bash
-# Start only the database
-docker compose --env-file .env up -d db
-
 # Set environment variables
 export SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/desofs_db
 export SPRING_DATASOURCE_USERNAME=desofs_user
 export SPRING_DATASOURCE_PASSWORD=desofs_pass
 export JWT_SECRET=change-this-secret-to-a-very-long-random-string-in-production-min32chars
 export FILE_STORAGE_PATH=/tmp/desofs-storage
+
+# Start only the database
+docker compose -f docker-compose-db.yml --env-file .env up
 
 # Run the application
 cd backend && mvn spring-boot:run
