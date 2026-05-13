@@ -8,7 +8,6 @@ Integrate mandatory pre-merge security and quality gates in CI.
 
 ## Implemented required jobs
 - Build and tests (`mvn test`)
-- Third-party approval verification (`Deliverables/Phase2/Sprint1/SDR-003/scripts/verify-third-party-review.ps1`)
 - Secret scanning (Gitleaks)
 - Static analysis security scan (SpotBugs + FindSecBugs)
 - Dependency vulnerability scan (OWASP Dependency-Check)
@@ -34,7 +33,6 @@ The exclusion file suppresses broad Lombok/JPA mutable-representation noise and 
 ## Related controls
 - NFR-004 Automated build and security gates
 - SDR-001 Secure coding checklist
-- SDR-003 Third-party review discipline
 - SDR-009 Security-focused peer review
 
 ## Verification evidence

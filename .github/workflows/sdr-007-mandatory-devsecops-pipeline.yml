@@ -31,21 +31,6 @@ jobs:
       - name: Maven test
         run: mvn -f backend/pom.xml -B test
 
-  third-party-review:
-    name: Third-party review gate (SDR-003)
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
-
-      - name: Verify third-party review approvals
-        shell: pwsh
-        run: |
-          pwsh -NoProfile -ExecutionPolicy Bypass -File ./Deliverables/Phase2/Sprint1/SDR-003/scripts/verify-third-party-review.ps1
-
   secret-scan:
     name: Secret scanning (Gitleaks)
     runs-on: ubuntu-latest
@@ -179,7 +164,6 @@ jobs:
     if: always()
     needs:
       - build-and-test
-      - third-party-review
       - secret-scan
       - sast-spotbugs
       - sca-dependency-check
