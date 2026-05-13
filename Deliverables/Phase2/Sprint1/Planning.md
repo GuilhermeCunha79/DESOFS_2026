@@ -40,7 +40,7 @@ ASVS note: the scoped ASVS items from Phase 1 remain the validation baseline for
 | SR-013 | Uniqueness constraints | Reject duplicate identity and domain records through application and persistence rules. | Medium | Done   | Dev3 | FR-001, FR-006 |
 | SR-014 | Injection-safe data access | Ensure query inputs are handled as data and cannot change intended data access behavior. | High | Done   | Dev5 | - |
 | SR-015 | Auth and registration rate limiting | Enforce configurable rate limits for authentication and registration endpoints. | High | Done   | Dev4 | FR-001, FR-002 |
-| SR-016 | Token revocation support | Reject revoked tokens and invalidate sessions when required. | High | To Do  | Dev4 | FR-002 |
+| SR-016 | Token revocation support | Reject revoked tokens and invalidate sessions when required. | High | Done   | Dev4 | FR-002 |
 | SR-017 | Malicious upload protections | Reject uploaded content that fails type validation or security scanning rules. | High | To Do  | Dev2 | FR-007 |
 | SR-018 | Secure bootstrap policy | Enforce controlled initial admin provisioning without weak defaults. | High | To Do  | Dev5 | FR-011 |
 | SDR-001 | Secure coding checklist | Adopt a lightweight secure coding checklist for each change and require it during review. | High | Done   | Dev3 | - |
@@ -50,6 +50,6 @@ ASVS note: the scoped ASVS items from Phase 1 remain the validation baseline for
 | SDR-005 | Automated static analysis and review gates | Enforce automated static analysis and code review security gates on every change. | High | To Do  | Dev1 | SDR-001 |
 | SDR-006 | Continuous dependency risk control | Enforce recurring dependency analysis, triage, and blocking rules for severe third-party findings. | High | To Do  | Dev2 | SDR-003 |
 | SDR-007 | Mandatory DevSecOps pipeline | Integrate build, tests, secret scanning, static analysis, dependency analysis, and artifact scanning into required pre-merge checks. | High | Done   | Dev3 | SDR-004, SDR-005, SDR-006, SDR-008 |
-| SDR-008 | Security test expansion | Add the planned deny-path, abuse-case, traversal, safe-error, and runtime security tests for sprint scope. | High | To Do  | Dev4 | FR-005, FR-008, SR-008, SR-009 |
+| SDR-008 | Security test expansion | Add the planned deny-path, abuse-case, traversal, safe-error, and runtime security tests for sprint scope. | High | Done  | Dev4 | FR-005, FR-008, SR-008, SR-009 |
 | SDR-009 | Security-focused peer review | Require explicit security review approval for security-impacting backlog items. | High | Done   | Dev5 | SDR-001 |
 | SDR-010 | Documentation and evidence upkeep | Update delivery evidence and security documentation whenever controls, tests, or policies change. | Medium | Done   | Dev5 | SDR-002, SDR-007, SDR-008 |

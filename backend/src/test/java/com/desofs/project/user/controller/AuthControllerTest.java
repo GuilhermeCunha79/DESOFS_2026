@@ -2,6 +2,8 @@ package com.desofs.project.user.controller;
 
 import com.desofs.project.user.dtos.LoginRequest;
 import com.desofs.project.user.dtos.RegisterRequest;
+import com.desofs.project.user.model.User;
+import com.desofs.project.user.repositories.UserRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,6 +14,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -26,6 +29,9 @@ class AuthControllerTest {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+        @Autowired
+        private UserRepository userRepository;
 
     @Test
     void register_WithValidData_Returns201() throws Exception {
@@ -84,6 +90,36 @@ class AuthControllerTest {
         mockMvc.perform(post("/api/auth/logout")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void revokedToken_IsRejectedOnProtectedEndpoint() throws Exception {
+        long suffix = System.currentTimeMillis();
+
+        RegisterRequest request = new RegisterRequest();
+        request.setUsername("revokeduser" + suffix);
+        request.setEmail("revoked" + suffix + "@example.com");
+        request.setPassword("password123");
+
+        MvcResult registerResult = mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        String token = objectMapper.readTree(registerResult.getResponse().getContentAsString())
+                .path("token")
+                .asText();
+
+        User user = userRepository.findByUsername(request.getUsername()).orElseThrow();
+
+        mockMvc.perform(post("/api/auth/logout")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/users/" + user.getId())
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isUnauthorized());
     }
 
         @Test

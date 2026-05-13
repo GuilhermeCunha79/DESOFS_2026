@@ -12,14 +12,26 @@ services:
       timeout: 5s
       retries: 5
 
-  redis:
+  redis-rate-limit:
     image: redis:7-alpine
-    container_name: desofs-redis
+    container_name: desofs-redis-rate-limit
     command: ["redis-server", "--requirepass", "$RATE_LIMIT_REDIS_PASSWORD"]
     ports:
       - "6379:6379"
     healthcheck:
       test: [ "CMD", "redis-cli", "-a", "$RATE_LIMIT_REDIS_PASSWORD", "ping" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis-token-revocation:
+    image: redis:7-alpine
+    container_name: desofs-redis-revocation
+    command: ["redis-server", "--requirepass", "$TOKEN_REVOCATION_REDIS_PASSWORD"]
+    ports:
+      - "6380:6379"
+    healthcheck:
+      test: [ "CMD", "redis-cli", "-a", "$TOKEN_REVOCATION_REDIS_PASSWORD", "ping" ]
       interval: 10s
       timeout: 5s
       retries: 5
