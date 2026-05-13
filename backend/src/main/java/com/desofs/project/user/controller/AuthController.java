@@ -1,6 +1,7 @@
 package com.desofs.project.user.controller;
 
 import com.desofs.project.config.JwtService;
+import com.desofs.project.shared.ratelimit.AuthRateLimitGuard;
 import com.desofs.project.user.dtos.AuthResponse;
 import com.desofs.project.user.dtos.LoginRequest;
 import com.desofs.project.user.dtos.RegisterRequest;
@@ -24,9 +25,11 @@ public class AuthController {
     private final AuthenticationManager authenticationManager;
     private final IUserService userService;
     private final JwtService jwtService;
+    private final AuthRateLimitGuard authRateLimitGuard;
 
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
+        authRateLimitGuard.checkLoginIdentityLimit(request.getUsername());
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword()));
 
@@ -45,6 +48,8 @@ public class AuthController {
 
     @PostMapping("/register")
     public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
+        authRateLimitGuard.checkRegisterUsernameLimit(request.getUsername());
+        authRateLimitGuard.checkRegisterEmailLimit(request.getEmail());
         UserDto user = userService.register(request);
         String token = jwtService.generateToken(user.getUsername());
 

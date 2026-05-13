@@ -24,6 +24,73 @@ app:
     path: ${FILE_STORAGE_PATH:./uploads}
   file-upload:
     max-size: ${FILE_MAX_SIZE_BYTES:10485760}
+  rate-limit:
+    redis:
+      host: ${RATE_LIMIT_REDIS_HOST:localhost}
+      port: ${RATE_LIMIT_REDIS_PORT:6379}
+      password: ${RATE_LIMIT_REDIS_PASSWORD:desofs_password}
+      timeout: ${RATE_LIMIT_REDIS_TIMEOUT:2s}
+      connect-timeout: ${RATE_LIMIT_REDIS_CONNECT_TIMEOUT:1s}
+      ssl-enabled: ${RATE_LIMIT_REDIS_SSL:false}
+
+bucket4j:
+  enabled: true
+  cache-to-use: redis-jedis
+  default-http-content-type: application/problem+json
+  default-http-response-body: >-
+    {"type":"about:rate-limit","title":"Too Many Requests","status":429,"detail":"Too many requests"}
+  filters:
+    - cache-name: rate-limit-buckets
+      url: ^/api/auth/login$
+      hide-http-response-headers: true
+      rate-limits:
+        - cache-key: getRemoteAddr()
+          bandwidths:
+            - capacity: ${AUTH_RATE_LIMIT_MAX_PER_IP:10}
+              time: ${AUTH_RATE_LIMIT_WINDOW_SECONDS:60}
+              unit: SECONDS
+              refill-speed: INTERVAL
+    - cache-name: rate-limit-buckets
+      url: ^/api/auth/register$
+      hide-http-response-headers: true
+      rate-limits:
+        - cache-key: getRemoteAddr()
+          bandwidths:
+            - capacity: ${REGISTER_RATE_LIMIT_MAX_PER_IP:5}
+              time: ${REGISTER_RATE_LIMIT_WINDOW_SECONDS:300}
+              unit: SECONDS
+              refill-speed: INTERVAL
+  methods:
+    - name: auth-login-identity
+      cache-name: rate-limit-buckets
+      rate-limit:
+        cache-key: "@rateLimitKeyNormalizer.identity(#username)"
+        execute-condition: "@rateLimitKeyNormalizer.hasText(#username)"
+        bandwidths:
+          - capacity: ${AUTH_RATE_LIMIT_MAX_PER_IDENTITY:5}
+            time: ${AUTH_RATE_LIMIT_WINDOW_SECONDS:60}
+            unit: SECONDS
+            refill-speed: INTERVAL
+    - name: auth-register-username
+      cache-name: rate-limit-buckets
+      rate-limit:
+        cache-key: "@rateLimitKeyNormalizer.identity(#username)"
+        execute-condition: "@rateLimitKeyNormalizer.hasText(#username)"
+        bandwidths:
+          - capacity: ${REGISTER_RATE_LIMIT_MAX_PER_IDENTITY:3}
+            time: ${REGISTER_RATE_LIMIT_WINDOW_SECONDS:300}
+            unit: SECONDS
+            refill-speed: INTERVAL
+    - name: auth-register-email
+      cache-name: rate-limit-buckets
+      rate-limit:
+        cache-key: "@rateLimitKeyNormalizer.identity(#email)"
+        execute-condition: "@rateLimitKeyNormalizer.hasText(#email)"
+        bandwidths:
+          - capacity: ${REGISTER_RATE_LIMIT_MAX_PER_IDENTITY:3}
+            time: ${REGISTER_RATE_LIMIT_WINDOW_SECONDS:300}
+            unit: SECONDS
+            refill-speed: INTERVAL
 
 server:
-  port: 8080
+  port: ${SERVER_PORT:8080}
