@@ -25,7 +25,6 @@ The `CODEOWNERS` file defines who must review changes to security-impacting path
 /docker-compose.yml @Franciscopeixoto47 @andrereis26 @DiogoSilva1013 @GuilhermeCunha79 @KirinDev
 
 # Security tooling and gates
-/scripts/verify-third-party-review.ps1 @Franciscopeixoto47 @andrereis26 @DiogoSilva1013 @GuilhermeCunha79 @KirinDev
 /.github/workflows/ @Franciscopeixoto47 @andrereis26 @DiogoSilva1013 @GuilhermeCunha79 @KirinDev
 CODEOWNERS
 
