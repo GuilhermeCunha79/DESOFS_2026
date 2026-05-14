@@ -16,6 +16,11 @@ This matrix links each requirement to:
 | PC-004 | Secure privileged-bootstrap policy |
 | PC-005 | Secret lifecycle policy (strength + rotation + non-default enforcement) |
 | PC-006 | Audit coverage gate in code review/tests/CI |
+| PC-007 | Container image publication and versioning policy (Docker Hub) |
+| PC-008 | Automated GitHub Release creation with artifact linkage |
+| PC-009 | Automated deployment pipeline to DEI cloud with environment gating |
+| PC-010 | Container image vulnerability scanning gate before publish/release |
+| PC-011 | Vault-based secret management and CI/CD secret injection policy |
 
 ## 3. Requirement -> Threat -> Control -> Test -> ASVS
 
@@ -56,3 +61,8 @@ This matrix links each requirement to:
 | TM-033 | SR-016 | T-001, T-019 | PC-002 | ST-117 | V7.4.1 | Implemented in Sprint 1 |
 | TM-034 | SR-017 | T-016 | PC-003 | ST-116 | V5.1.1, V5.2.1 | Planned |
 | TM-035 | SR-018 | T-004, T-002 | PC-004 | ST-118 | V6.3.2, V6.4.1 | Planned |
+| TM-036 | NFR-007 | T-009, T-013 | PC-007 | ST-128 | V15.1.2, V15.2.1 | Planned |
+| TM-037 | NFR-008 | T-009 | PC-008 | ST-129 | V15.1.1 | Planned |
+| TM-038 | NFR-009 | T-013 | PC-009 | ST-130 | V13.1.1 | Planned |
+| TM-039 | SR-019 | T-009, T-013 | PC-010 | ST-131 | V15.2.1 | Planned |
+| TM-040 | SR-020 | T-001, T-002, T-009 | PC-011 | ST-132 | V13.3.1, V13.3.2 | Planned |
