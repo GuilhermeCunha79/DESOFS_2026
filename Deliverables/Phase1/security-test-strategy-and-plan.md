@@ -121,13 +121,17 @@ DAST/IAST gate policy:
 ### 2.6 Pipeline Integration as Security Gates (GitHub Actions)
 Security tooling is integrated as progressive gates before deployment.
 
+Pipeline secret handling expectations:
+- Secrets used in CI/CD are fetched from HashiCorp Vault with least-privilege access; no long-lived secrets are stored in source control or static CI variables.
+
 Planned CI security flow:
 1. Build and unit tests.
 2. SAST (SonarQube in CI, with SonarLint feedback during development).
 3. SCA (Dependabot alerts + Snyk scan).
-4. Integration tests with security assertions and IAST instrumentation.
-5. DAST against running API test environment.
-6. Security gate decision before deploy.
+4. Container image build plus vulnerability scan gate (block on High/Critical).
+5. Integration tests with security assertions and IAST instrumentation.
+6. DAST against running API test environment.
+7. Security gate decision before publish/release/deploy.
 
 Gate decision criteria:
 - No open `Critical` findings from SAST, SCA, DAST, or IAST.
@@ -212,6 +216,11 @@ Catalog note:
 | ST-125 | P2 | Unit | Secret-strength policy blocks weak secret configuration | SR-002 | T-002, T-001 |
 | ST-126 | P2 | Integration | Department uniqueness constraints enforced | FR-006, SR-013 | T-003, T-008, T-015, T-009, T-013, T-014, T-007 |
 | ST-127 | P1 | Security/Integration | SQL injection payloads in query, filter, and body inputs are neutralized by parameterized query handling | SR-014 | T-005, T-006 |
+| ST-128 | P2 | CI/Policy | Main workflow publishes versioned Docker image to Docker Hub and records digest | NFR-007 | T-009, T-013 |
+| ST-129 | P2 | CI/Policy | GitHub Release created with version tag and artifact links after successful gates | NFR-008 | T-009 |
+| ST-130 | P2 | CI/Deployment | Automated deployment to DEI cloud uses the versioned image and records outcome | NFR-009 | T-013 |
+| ST-131 | P1 | CI/Security | Container image vulnerability scan blocks publish or release on High/Critical findings | SR-019 | T-009, T-013 |
+| ST-132 | P1 | CI/Security | Vault secret retrieval and least-privilege policy validated; no static secrets in pipeline | SR-020 | T-001, T-002, T-009 |
 
 
 
