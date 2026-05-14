@@ -303,6 +303,26 @@ jobs:
       - artifact-scan-trivy
 
     steps:
+      - name: Download test reports
+        if: always()
+        uses: actions/download-artifact@v4
+        with:
+          pattern: '*-reports'
+          merge-multiple: true
+          path: test-reports
+
+      - name: Test summary
+        if: always()
+        uses: mikepenz/action-junit-report@v4
+        with:
+          report_paths: test-reports/**/*.xml
+          summary: true
+          detailed_summary: true
+          include_passed: true
+          check_name: Test Summary
+          fail_on_failure: false
+          require_tests: false
+
       - name: Enforce all required gates passed
         uses: actions/github-script@v9
         with:
