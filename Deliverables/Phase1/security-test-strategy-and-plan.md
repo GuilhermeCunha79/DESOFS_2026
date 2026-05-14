@@ -122,7 +122,7 @@ DAST/IAST gate policy:
 Security tooling is integrated as progressive gates before deployment.
 
 Pipeline secret handling expectations:
-- Secrets used in CI/CD are fetched from HashiCorp Vault with least-privilege access; no long-lived secrets are stored in source control or static CI variables.
+- Secrets used in CI/CD are fetched from Doppler Vault with least-privilege access; no long-lived secrets are stored in source control or static CI variables.
 
 Planned CI security flow:
 1. Build and unit tests.
