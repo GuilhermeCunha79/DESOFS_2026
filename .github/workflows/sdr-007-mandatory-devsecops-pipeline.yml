@@ -72,6 +72,13 @@ jobs:
       - name: Maven unit tests
         run: mvn ${{ env.MAVEN_CLI_OPTS }} -DskipITs=true verify
 
+      - name: Preserve unit coverage report
+        if: always()
+        run: |
+          if [ -f backend/target/site/jacoco/jacoco.xml ]; then
+            cp backend/target/site/jacoco/jacoco.xml backend/target/site/jacoco/jacoco-unit.xml
+          fi
+
       - name: Publish Surefire report
         if: always()
         uses: dorny/test-reporter@v1
@@ -88,6 +95,7 @@ jobs:
           path: |
             backend/target/surefire-reports/*.xml
             backend/target/site/jacoco/jacoco.xml
+            backend/target/site/jacoco/jacoco-unit.xml
 
   integration-tests:
     name: Integration tests (Failsafe)
@@ -106,7 +114,14 @@ jobs:
           cache: maven
 
       - name: Maven integration tests
-        run: mvn ${{ env.MAVEN_CLI_OPTS }} -DskipUnitTests=true -Djacoco.skip=true verify
+        run: mvn ${{ env.MAVEN_CLI_OPTS }} -DskipUnitTests=true verify
+
+      - name: Preserve integration coverage report
+        if: always()
+        run: |
+          if [ -f backend/target/site/jacoco/jacoco.xml ]; then
+            cp backend/target/site/jacoco/jacoco.xml backend/target/site/jacoco/jacoco-integration.xml
+          fi
 
       - name: Publish Failsafe report
         if: always()
@@ -121,7 +136,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: integration-test-reports
-          path: backend/target/failsafe-reports/TEST-*.xml
+          path: |
+            backend/target/failsafe-reports/TEST-*.xml
+            backend/target/site/jacoco/jacoco-integration.xml
 
   secret-scan:
     name: Secret scanning (Gitleaks)
@@ -303,25 +320,23 @@ jobs:
       - artifact-scan-trivy
 
     steps:
-      - name: Download test reports
+      - name: Download unit test reports
         if: always()
         uses: actions/download-artifact@v4
         with:
-          pattern: '*-reports'
-          merge-multiple: true
-          path: test-reports
+          name: unit-test-reports
+          path: test-reports/unit
 
-      - name: Test summary
+      - name: Download integration test reports
         if: always()
-        uses: mikepenz/action-junit-report@v4
+        uses: actions/download-artifact@v4
         with:
-          report_paths: test-reports/**/*.xml
-          summary: true
-          detailed_summary: true
-          include_passed: true
-          check_name: Test Summary
-          fail_on_failure: false
-          require_tests: false
+          name: integration-test-reports
+          path: test-reports/integration
+
+      - name: Test and coverage summary
+        if: always()
+        run: python .github/scripts/test-summary.py
 
       - name: Enforce all required gates passed
         uses: actions/github-script@v9
