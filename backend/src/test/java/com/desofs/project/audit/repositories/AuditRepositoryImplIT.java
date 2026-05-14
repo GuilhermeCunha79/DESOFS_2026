@@ -13,7 +13,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest
 @ActiveProfiles("test")
-class AuditRepositoryImplTest {
+class AuditRepositoryImplIT {
 
     @Autowired
     private AuditRepository auditRepository;
