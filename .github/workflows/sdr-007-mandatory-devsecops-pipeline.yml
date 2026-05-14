@@ -173,15 +173,27 @@ jobs:
           java-version: "17"
           cache: maven
 
+      - name: Compile for SpotBugs
+        run: mvn ${{ env.MAVEN_CLI_OPTS }} -Dmaven.test.skip=true -Djacoco.skip=true compile
+
       - name: Run SpotBugs security analysis
         run: mvn ${{ env.MAVEN_CLI_OPTS }} -Dmaven.test.skip=true -Djacoco.skip=true -Dspotbugs.failOnError=true spotbugs:check
+
+      - name: Ensure SpotBugs XML report
+        if: always()
+        run: |
+          if [ ! -f backend/target/spotbugsXml.xml ] && [ ! -f backend/target/spotbugs.xml ]; then
+            mvn ${{ env.MAVEN_CLI_OPTS }} -Dmaven.test.skip=true -Djacoco.skip=true -Dspotbugs.failOnError=false spotbugs:spotbugs
+          fi
 
       - name: Upload SpotBugs report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: sast-reports
-          path: backend/target/spotbugs*.xml
+          path: |
+            backend/target/spotbugs*.xml
+            backend/target/spotbugsXml.xml
           if-no-files-found: warn
 
   sca-dependency-check:
