@@ -112,7 +112,7 @@ jobs:
         uses: dorny/test-reporter@v1
         with:
           name: Failsafe tests
-          path: backend/target/failsafe-reports/*.xml
+          path: backend/target/failsafe-reports/TEST-*.xml
           reporter: java-junit
 
       - name: Upload integration test artifacts
@@ -120,7 +120,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: integration-test-reports
-          path: backend/target/failsafe-reports/*.xml
+          path: backend/target/failsafe-reports/TEST-*.xml
 
   secret-scan:
     name: Secret scanning (Gitleaks)
