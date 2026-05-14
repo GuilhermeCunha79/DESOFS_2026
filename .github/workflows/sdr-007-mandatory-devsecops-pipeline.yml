@@ -176,6 +176,14 @@ jobs:
       - name: Run SpotBugs security analysis
         run: mvn ${{ env.MAVEN_CLI_OPTS }} -Dmaven.test.skip=true -Djacoco.skip=true -Dspotbugs.failOnError=true spotbugs:check
 
+      - name: Upload SpotBugs report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sast-reports
+          path: backend/target/spotbugs*.xml
+          if-no-files-found: warn
+
   sca-dependency-check:
     name: SCA (OWASP Dependency-Check)
     runs-on: ubuntu-latest
@@ -214,6 +222,16 @@ jobs:
         env:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
         run: mvn ${{ env.MAVEN_CLI_OPTS }} -Dmaven.test.skip=true -Djacoco.skip=true "-DnvdApiKey=${NVD_API_KEY}" -DnvdApiDelay=12000 -DnvdMaxRetryCount=30 dependency-check:check
+
+      - name: Upload Dependency-Check report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sca-reports
+          path: |
+            backend/target/dependency-check-report.xml
+            backend/target/dependency-check-report.html
+          if-no-files-found: warn
 
   sonarcloud:
     name: SonarQube quality gate
@@ -273,6 +291,12 @@ jobs:
             -Dsonar.coverage.jacoco.xmlReportPaths=backend/target/site/jacoco/jacoco.xml
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+      - name: SonarCloud summary
+        if: always()
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: python3 .github/scripts/sonar-summary.py
 
   artifact-scan-trivy:
     name: Artifact scan (Trivy)
@@ -334,9 +358,29 @@ jobs:
           name: integration-test-reports
           path: test-reports/integration
 
+      - name: Download SCA reports
+        if: always()
+        uses: actions/download-artifact@v4
+        with:
+          name: sca-reports
+          path: security-reports/sca
+          if-no-files-found: warn
+
+      - name: Download SAST reports
+        if: always()
+        uses: actions/download-artifact@v4
+        with:
+          name: sast-reports
+          path: security-reports/sast
+          if-no-files-found: warn
+
       - name: Test and coverage summary
         if: always()
         run: python .github/scripts/test-summary.py
+
+      - name: Security summary
+        if: always()
+        run: python .github/scripts/security-summary.py
 
       - name: Enforce all required gates passed
         uses: actions/github-script@v9

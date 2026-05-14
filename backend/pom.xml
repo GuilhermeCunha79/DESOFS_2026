@@ -248,7 +248,7 @@
                 <artifactId>dependency-check-maven</artifactId>
                 <version>12.2.2</version>
                 <configuration>
-                    <format>HTML</format>
+                    <format>ALL</format>
                     <failBuildOnCVSS>9</failBuildOnCVSS>
                     <nvdApiKey>${env.NVD_API_KEY}</nvdApiKey>
                     <nvdApiDelay>12000</nvdApiDelay>
