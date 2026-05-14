@@ -17,6 +17,19 @@ env:
   MAVEN_CLI_OPTS: -B -ntp -f backend/pom.xml
 
 jobs:
+  secret-scan:
+    name: Secret Scan
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Run Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}
   build-and-test:
     name: Clean, Build, Unit & Integration
     runs-on: ubuntu-latest

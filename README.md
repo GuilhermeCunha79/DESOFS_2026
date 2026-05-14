@@ -117,6 +117,9 @@ cd backend && mvn spring-boot:run
 cd backend && mvn test
 ```
 
+## How to contribute
+Follow the guidelines in [**Guidelines**](Deliverables/Phase2/Sprint1/guidelines.md) for contributing to this project.
+
 
 ## API Endpoints
 
