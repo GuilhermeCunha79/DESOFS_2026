@@ -31,7 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "REGISTER_RATE_LIMIT_MAX_PER_IDENTITY=2",
         "REGISTER_RATE_LIMIT_WINDOW_SECONDS=60"
 })
-class AuthRateLimitTest {
+class AuthRateLimitIT {
 
     @Autowired
     private MockMvc mockMvc;
