@@ -292,12 +292,6 @@ jobs:
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
-      - name: SonarCloud summary
-        if: always()
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-        run: python3 .github/scripts/sonar-summary.py
-
   artifact-scan-trivy:
     name: Artifact scan (Trivy)
     runs-on: ubuntu-latest
@@ -344,9 +338,13 @@ jobs:
       - artifact-scan-trivy
 
     steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
       - name: Download unit test reports
         if: always()
         uses: actions/download-artifact@v4
+        continue-on-error: true
         with:
           name: unit-test-reports
           path: test-reports/unit
@@ -354,6 +352,7 @@ jobs:
       - name: Download integration test reports
         if: always()
         uses: actions/download-artifact@v4
+        continue-on-error: true
         with:
           name: integration-test-reports
           path: test-reports/integration
@@ -361,26 +360,32 @@ jobs:
       - name: Download SCA reports
         if: always()
         uses: actions/download-artifact@v4
+        continue-on-error: true
         with:
           name: sca-reports
           path: security-reports/sca
-          if-no-files-found: warn
 
       - name: Download SAST reports
         if: always()
         uses: actions/download-artifact@v4
+        continue-on-error: true
         with:
           name: sast-reports
           path: security-reports/sast
-          if-no-files-found: warn
 
       - name: Test and coverage summary
         if: always()
-        run: python .github/scripts/test-summary.py
+        run: python3 .github/scripts/test-summary.py
 
       - name: Security summary
         if: always()
-        run: python .github/scripts/security-summary.py
+        run: python3 .github/scripts/security-summary.py
+
+      - name: SonarCloud summary
+        if: always()
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: python3 .github/scripts/sonar-summary.py
 
       - name: Enforce all required gates passed
         uses: actions/github-script@v9
