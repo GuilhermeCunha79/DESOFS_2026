@@ -104,3 +104,24 @@ bucket4j:
 
 server:
   port: ${SERVER_PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+      group:
+        liveness:
+          include: livenessState,ping
+        readiness:
+          include: readinessState,db,rateLimitRedis,tokenRevocationStore,ping
+  health:
+    livenessstate:
+      enabled: true
+    readinessstate:
+      enabled: true
