@@ -1,0 +1,372 @@
+name: Production DevSecOps Pipeline
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+concurrency:
+  group: production-devsecops-pipeline-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+  checks: write
+
+env:
+  JAVA_VERSION: "17"
+  MAVEN_CLI_OPTS: -B -ntp -f backend/pom.xml
+
+jobs:
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v6
+
+      - name: Set up backend toolchain
+        uses: ./.github/actions/setup-backend-java
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Run Maven package build
+        uses: ./.github/actions/run-maven
+        with:
+          maven-cli-opts: ${{ env.MAVEN_CLI_OPTS }}
+          goals: clean package
+          extra-args: -Dmaven.test.skip=true -Djacoco.skip=true
+
+      - name: Upload backend classes
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-classes
+          path: backend/target/classes
+          if-no-files-found: error
+
+      - name: Upload backend jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-jar
+          path: backend/target/*.jar
+          if-no-files-found: error
+
+  unit-tests:
+    name: unit-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs:
+      - build
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v6
+
+      - name: Set up backend toolchain
+        uses: ./.github/actions/setup-backend-java
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Run Maven unit tests
+        uses: ./.github/actions/run-maven
+        with:
+          maven-cli-opts: ${{ env.MAVEN_CLI_OPTS }}
+          goals: verify
+          extra-args: -DskipITs=true
+
+      - name: Preserve unit coverage report
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -f backend/target/site/jacoco/jacoco.xml ]]; then
+            cp backend/target/site/jacoco/jacoco.xml backend/target/site/jacoco/jacoco-unit.xml
+          fi
+
+      - name: Publish Surefire report
+        if: always()
+        uses: dorny/test-reporter@v1
+        with:
+          name: Surefire tests
+          path: backend/target/surefire-reports/*.xml
+          reporter: java-junit
+
+      - name: Upload unit test artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-reports
+          path: |
+            backend/target/surefire-reports/*.xml
+            backend/target/site/jacoco/jacoco.xml
+            backend/target/site/jacoco/jacoco-unit.xml
+
+  integration-tests:
+    name: integration-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    needs:
+      - build
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v6
+
+      - name: Set up backend toolchain
+        uses: ./.github/actions/setup-backend-java
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Run Maven integration tests
+        uses: ./.github/actions/run-maven
+        with:
+          maven-cli-opts: ${{ env.MAVEN_CLI_OPTS }}
+          goals: verify
+          extra-args: -DskipUnitTests=true
+
+      - name: Preserve integration coverage report
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -f backend/target/site/jacoco/jacoco.xml ]]; then
+            cp backend/target/site/jacoco/jacoco.xml backend/target/site/jacoco/jacoco-integration.xml
+          fi
+
+      - name: Publish Failsafe report
+        if: always()
+        uses: dorny/test-reporter@v1
+        with:
+          name: Failsafe tests
+          path: backend/target/failsafe-reports/TEST-*.xml
+          reporter: java-junit
+
+      - name: Upload integration test artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: integration-test-reports
+          path: |
+            backend/target/failsafe-reports/TEST-*.xml
+            backend/target/site/jacoco/jacoco-integration.xml
+
+  secret-scan:
+    name: secret-scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks
+        uses: ./.github/actions/run-gitleaks
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          gitleaks-license: ${{ secrets.GITLEAKS_LICENSE }}
+
+  sast-spotbugs:
+    name: sast-spotbugs
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v6
+
+      - name: Set up backend toolchain
+        uses: ./.github/actions/setup-backend-java
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Run SpotBugs security analysis
+        uses: ./.github/actions/run-spotbugs
+        with:
+          maven-cli-opts: ${{ env.MAVEN_CLI_OPTS }}
+
+      - name: Upload SpotBugs report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sast-reports
+          path: |
+            backend/target/spotbugs*.xml
+            backend/target/spotbugsXml.xml
+          if-no-files-found: warn
+
+  sca-dependency-check:
+    name: sca-dependency-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Set up backend toolchain
+        uses: ./.github/actions/setup-backend-java
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Run OWASP Dependency-Check
+        uses: ./.github/actions/run-dependency-check
+        with:
+          maven-cli-opts: ${{ env.MAVEN_CLI_OPTS }}
+          nvd-api-key: ${{ secrets.NVD_API_KEY }}
+
+      - name: Upload Dependency-Check report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sca-reports
+          path: |
+            backend/target/dependency-check-report.xml
+            backend/target/dependency-check-report.html
+          if-no-files-found: warn
+
+  sonarcloud:
+    name: sonarcloud
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs:
+      - build
+      - unit-tests
+      - integration-tests
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Set up backend toolchain
+        uses: ./.github/actions/setup-backend-java
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Download backend classes
+        uses: actions/download-artifact@v4
+        with:
+          name: backend-classes
+          path: backend/target/classes
+
+      - name: Download test artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: '*-reports'
+          merge-multiple: true
+
+      - name: Run SonarQube scan
+        uses: ./.github/actions/run-sonar
+        with:
+          sonar-token: ${{ secrets.SONAR_TOKEN }}
+
+  required-devsecops-gates:
+    name: required-devsecops-gates
+    runs-on: ubuntu-latest
+    if: always()
+    needs:
+      - build
+      - unit-tests
+      - integration-tests
+      - secret-scan
+      - sast-spotbugs
+      - sca-dependency-check
+      - sonarcloud
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v6
+
+      - name: Download unit test reports
+        if: always()
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: unit-test-reports
+          path: test-reports/unit
+
+      - name: Download integration test reports
+        if: always()
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: integration-test-reports
+          path: test-reports/integration
+
+      - name: Download SCA reports
+        if: always()
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: sca-reports
+          path: security-reports/sca
+
+      - name: Download SAST reports
+        if: always()
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: sast-reports
+          path: security-reports/sast
+
+      - name: Test and coverage summary
+        if: always()
+        run: python3 .github/scripts/test-summary.py
+
+      - name: Security summary
+        if: always()
+        run: python3 .github/scripts/security-summary.py
+
+      - name: SonarCloud summary
+        if: always()
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: python3 .github/scripts/sonar-summary.py
+
+      - name: Enforce all required gates passed
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const needs = ${{ toJson(needs) }};
+            const failed = Object.entries(needs)
+              .filter(([, value]) => value.result !== 'success')
+              .map(([key, value]) => `${key}: ${value.result}`);
+
+            if (failed.length > 0) {
+              core.setFailed(`Required DevSecOps gates failed: ${failed.join(', ')}`);
+              return;
+            }
+
+            core.info('All required DevSecOps gates passed.');
+
+  release-placeholder:
+    name: release-placeholder
+    runs-on: ubuntu-latest
+    if: ${{ false }}
+    needs:
+      - required-devsecops-gates
+
+    steps:
+      - name: Future release stage placeholder
+        run: echo "Release stage is reserved for future versioned publishing."
+
+  deploy-placeholder:
+    name: deploy-placeholder
+    runs-on: ubuntu-latest
+    if: ${{ false }}
+    needs:
+      - required-devsecops-gates
+
+    steps:
+      - name: Future deploy stage placeholder
+        run: echo "Deploy stage is reserved for future environment promotion."

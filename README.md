@@ -185,16 +185,15 @@ Follow the guidelines in [**Guidelines**](Deliverables/Phase2/Sprint1/guidelines
 
 Mandatory security and quality gates are enforced with GitHub Actions:
 
-- `SDR-001 Secure Coding Checklist Gate` (`.github/workflows/sdr-001-secure-coding-checklist.yml`)
-	- Requires secure coding checklist confirmations in PR description for backend changes.
-- `SDR-003 Third-Party Review Gate` (`.github/workflows/sdr-003-third-party-review.yml`)
-	- Verifies that dependencies/plugins/images are approved in `Deliverables/Phase2/Sprint1/SDR_003/approvals.json`.
-- `SDR-007 Mandatory DevSecOps Pipeline` (`.github/workflows/sdr-007-mandatory-devsecops-pipeline.yml`)
-	- Runs build/tests, secret scanning (Gitleaks), SAST (SpotBugs + FindSecBugs), SCA (OWASP Dependency-Check), SonarQube scan, and artifact scan (Trivy).
-	- Exposes a final required gate job: `Required DevSecOps gates`.
-- `SDR-009 Security Review Gate` (`.github/workflows/sdr-009-security-focused-peer-review.yml`)
-	- Enforces security-impact classification and review checklist for PRs touching security-sensitive paths.
+- `Feature Branch CI` (`.github/workflows/branch-workflow.yml`)
+	- Lightweight push validation for non-main branches with build, unit tests, integration tests, and secret scanning.
+- `Pull Request Validation` (`.github/workflows/pull-request-workflow.yml`)
+	- Runs the full PR validation chain: build, unit tests, integration tests, secret scanning, SpotBugs, Dependency-Check, SonarQube, and the embedded `secure-coding-checklist` job for SDR-001.
+	- `Production DevSecOps Pipeline` (`.github/workflows/main-workflow.yml`)
+	- Runs the same validation chain on `main` and `master` pushes, plus manual dispatch, while keeping release and deploy as future placeholders.
 
 Required repository secrets for full pipeline operation:
 
 - `SONAR_TOKEN` for SonarQube scan.
+- `NVD_API_KEY` for OWASP Dependency-Check.
+- `GITLEAKS_LICENSE` if required by the chosen Gitleaks configuration.
