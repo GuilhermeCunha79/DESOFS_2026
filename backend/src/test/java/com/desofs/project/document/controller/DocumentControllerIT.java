@@ -1,6 +1,7 @@
 package com.desofs.project.document.controller;
 
 import com.desofs.project.config.JwtService;
+import com.desofs.project.department.model.Department;
 import com.desofs.project.department.repositories.DepartmentRepository;
 import com.desofs.project.document.dtos.DocumentDto;
 import com.desofs.project.document.model.Document;
@@ -21,6 +22,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.is;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -137,21 +139,8 @@ class DocumentControllerIT {
 
     @Test
     void listDocuments_FiltersUnauthorizedDocuments() throws Exception {
-        documentRepository.save(Document.builder()
-                .filename("owner-only.txt")
-                .filepath("/tmp/desofs-test-storage/owner-only.txt")
-                .contentType("text/plain")
-                .size(8L)
-                .owner(owner)
-                .build());
-
-        Document viewerDocument = documentRepository.save(Document.builder()
-                .filename("viewer-only.txt")
-                .filepath("/tmp/desofs-test-storage/viewer-only.txt")
-                .contentType("text/plain")
-                .size(9L)
-                .owner(viewer)
-                .build());
+        saveDocument("owner-only.txt", owner);
+        Document viewerDocument = saveDocument("viewer-only.txt", viewer);
 
         String viewerToken = jwtService.generateToken(toUserDetails(viewer));
 
@@ -160,6 +149,97 @@ class DocumentControllerIT {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].id").value(viewerDocument.getId().toString()));
+    }
+
+    @Test
+    void listDocuments_ReturnsPaginatedVisibleDocuments() throws Exception {
+        saveDocument("alpha.txt", viewer);
+        saveDocument("beta.txt", viewer);
+        saveDocument("owner-only.txt", owner);
+
+        String viewerToken = jwtService.generateToken(toUserDetails(viewer));
+
+        mockMvc.perform(get("/api/documents/directory")
+                        .param("page", "0")
+                        .param("size", "1")
+                        .header("Authorization", "Bearer " + viewerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(1)))
+                .andExpect(jsonPath("$.page", is(0)))
+                .andExpect(jsonPath("$.size", is(1)))
+                .andExpect(jsonPath("$.totalElements", is(2)))
+                .andExpect(jsonPath("$.totalPages", is(2)));
+    }
+
+    @Test
+    void listDocuments_FiltersByFilename() throws Exception {
+        Document report = saveDocument("finance-report.pdf", viewer);
+        saveDocument("notes.txt", viewer);
+
+        String viewerToken = jwtService.generateToken(toUserDetails(viewer));
+
+        mockMvc.perform(get("/api/documents/directory")
+                        .param("filename", "report")
+                        .header("Authorization", "Bearer " + viewerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(1)))
+                .andExpect(jsonPath("$.content[0].id").value(report.getId().toString()))
+                .andExpect(jsonPath("$.totalElements", is(1)))
+                .andExpect(jsonPath("$.totalPages", is(1)));
+    }
+
+    @Test
+    void listDocuments_FiltersByDepartment() throws Exception {
+        Department finance = departmentRepository.save(Department.builder()
+                .name("Finance")
+                .description("Finance documents")
+                .createdBy(viewer.getId())
+                .build());
+        Document budget = saveDocument("budget.pdf", viewer, finance);
+        saveDocument("personal.txt", viewer);
+
+        String viewerToken = jwtService.generateToken(toUserDetails(viewer));
+
+        mockMvc.perform(get("/api/documents/directory")
+                        .param("departmentId", finance.getId().toString())
+                        .header("Authorization", "Bearer " + viewerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(1)))
+                .andExpect(jsonPath("$.content[0].id").value(budget.getId().toString()))
+                .andExpect(jsonPath("$.totalElements", is(1)))
+                .andExpect(jsonPath("$.totalPages", is(1)));
+    }
+
+    @Test
+    void listDocuments_CannotUseInvalidPaginationParameters() throws Exception {
+        String viewerToken = jwtService.generateToken(toUserDetails(viewer));
+
+        mockMvc.perform(get("/api/documents/directory")
+                        .param("page", "-1")
+                        .param("size", "20")
+                        .header("Authorization", "Bearer " + viewerToken))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(get("/api/documents/directory")
+                        .param("page", "0")
+                        .param("size", "101")
+                        .header("Authorization", "Bearer " + viewerToken))
+                .andExpect(status().isBadRequest());
+    }
+
+    private Document saveDocument(String filename, User owner) {
+        return saveDocument(filename, owner, null);
+    }
+
+    private Document saveDocument(String filename, User owner, Department department) {
+        return documentRepository.save(Document.builder()
+                .filename(filename)
+                .filepath("/tmp/desofs-test-storage/" + filename)
+                .contentType("text/plain")
+                .size(8L)
+                .owner(owner)
+                .department(department)
+                .build());
     }
 
     private UserDetails toUserDetails(User user) {

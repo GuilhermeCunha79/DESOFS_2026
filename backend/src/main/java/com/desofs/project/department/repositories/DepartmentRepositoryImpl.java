@@ -5,7 +5,11 @@ import com.desofs.project.department.dbSchema.DepartmentEntity;
 import com.desofs.project.department.model.Department;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.TypedQuery;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -65,6 +69,30 @@ public class DepartmentRepositoryImpl implements DepartmentRepository {
     }
 
     @Override
+    public Page<Department> listDepartments(String name, Pageable pageable) {
+        boolean hasNameFilter = name != null && !name.isBlank();
+        String jpql = hasNameFilter
+                ? "SELECT d FROM DepartmentEntity d WHERE LOWER(d.name) LIKE LOWER(CONCAT('%', :name, '%')) ORDER BY d.createdAt DESC, d.name ASC"
+                : "SELECT d FROM DepartmentEntity d ORDER BY d.createdAt DESC, d.name ASC";
+
+        TypedQuery<DepartmentEntity> query = entityManager.createQuery(
+                        jpql, DepartmentEntity.class)
+                .setFirstResult(Math.toIntExact(pageable.getOffset()))
+                .setMaxResults(pageable.getPageSize());
+
+        if (hasNameFilter) {
+            query.setParameter("name", name);
+        }
+
+        List<Department> content = query.getResultList()
+                .stream()
+                .map(persistenceMapper::toDomain)
+                .toList();
+
+        return new PageImpl<>(content, pageable, countDepartments(name));
+    }
+
+    @Override
     public Optional<Department> findById(UUID id) {
         return Optional.ofNullable(entityManager.find(DepartmentEntity.class, id)).map(persistenceMapper::toDomain);
     }
@@ -84,5 +112,20 @@ public class DepartmentRepositoryImpl implements DepartmentRepository {
         for (DepartmentEntity entity : entityManager.createQuery("SELECT d FROM DepartmentEntity d", DepartmentEntity.class).getResultList()) {
             entityManager.remove(entity);
         }
+    }
+
+    private long countDepartments(String name) {
+        boolean hasNameFilter = name != null && !name.isBlank();
+        String jpql = hasNameFilter
+                ? "SELECT COUNT(d) FROM DepartmentEntity d WHERE LOWER(d.name) LIKE LOWER(CONCAT('%', :name, '%'))"
+                : "SELECT COUNT(d) FROM DepartmentEntity d";
+
+        TypedQuery<Long> query = entityManager.createQuery(jpql, Long.class);
+
+        if (hasNameFilter) {
+            query.setParameter("name", name);
+        }
+
+        return query.getSingleResult();
     }
 }

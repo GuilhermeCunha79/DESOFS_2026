@@ -81,10 +81,20 @@ class UserControllerIT {
     }
 
     @Test
-    void admin_CanListUsersWithPagination() throws Exception {
+    void admin_CanListAllUsersWithoutPagination() throws Exception {
         String adminToken = jwtService.generateToken(toUserDetails(admin));
 
         mockMvc.perform(get("/api/users")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(3)));
+    }
+
+    @Test
+    void admin_CanListUsersWithPagination() throws Exception {
+        String adminToken = jwtService.generateToken(toUserDetails(admin));
+
+        mockMvc.perform(get("/api/users/directory")
                         .param("page", "0")
                         .param("size", "2")
                         .header("Authorization", "Bearer " + adminToken))
@@ -100,7 +110,7 @@ class UserControllerIT {
     void admin_CanFilterUsersByRole() throws Exception {
         String adminToken = jwtService.generateToken(toUserDetails(admin));
 
-        mockMvc.perform(get("/api/users")
+        mockMvc.perform(get("/api/users/directory")
                         .param("role", "MANAGER")
                         .param("page", "0")
                         .param("size", "10")
@@ -117,13 +127,13 @@ class UserControllerIT {
     void admin_CannotUseInvalidPaginationParameters() throws Exception {
         String adminToken = jwtService.generateToken(toUserDetails(admin));
 
-        mockMvc.perform(get("/api/users")
+        mockMvc.perform(get("/api/users/directory")
                         .param("page", "-1")
                         .param("size", "20")
                         .header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isBadRequest());
 
-        mockMvc.perform(get("/api/users")
+        mockMvc.perform(get("/api/users/directory")
                         .param("page", "0")
                         .param("size", "101")
                         .header("Authorization", "Bearer " + adminToken))
@@ -134,7 +144,7 @@ class UserControllerIT {
     void admin_CannotUseInvalidRoleFilter() throws Exception {
         String adminToken = jwtService.generateToken(toUserDetails(admin));
 
-        mockMvc.perform(get("/api/users")
+        mockMvc.perform(get("/api/users/directory")
                         .param("role", "OWNER")
                         .header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isBadRequest());
