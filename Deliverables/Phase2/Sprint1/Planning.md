@@ -25,9 +25,9 @@ ASVS note: the scoped ASVS items from Phase 1 remain the validation baseline for
 | NFR-004 | Automated build and security gates | Validate every change through automated build, test, and security analysis gates before merge. | High | Done   | Guilherme Cunha (1201506) | SDR-005, SDR-006, SDR-007, SDR-008 |
 | NFR-005 | Least-privilege runtime execution | Run the application with the minimum privileges required for normal operation. | Medium | Done   | Francisco Peixoto (1211648) | - |
 | NFR-006 | Minimal response disclosure | Return only the data required for API use and avoid leaking internal implementation details. | High | Done   | André Reis (1191256) | SR-009 |
-| NFR-007 | Docker image publishing | The main workflow shall publish a Docker image to Docker Hub using versioned tags. | Medium | To Do  | André Reis (1191256) | NFR-004 |
-| NFR-008 | GitHub Release creation | The main workflow shall create a GitHub Release for each versioned build. | Medium | To Do  | André Reis (1191256) | NFR-004 |
-| NFR-009 | DEI cloud deployment | The main workflow shall deploy the application to the DEI cloud environment. | Low | To Do  | André Reis (1191256) | NFR-004 |
+| NFR-007 | Docker image publishing | The main workflow shall publish a Docker image to Docker Hub using versioned tags. | Medium | Done   | André Reis (1191256) | NFR-004 |
+| NFR-008 | GitHub Release creation | The main workflow shall create a GitHub Release for each versioned build. | Medium | Done   | André Reis (1191256) | NFR-004 |
+| NFR-009 | DEI cloud deployment | The main workflow shall deploy the application to the DEI cloud environment. | Low | Done   | André Reis (1191256) | NFR-004 |
 | SR-001 | Secure password storage | Store passwords only as adaptive one-way hashes. | High | Done   | André Reis (1191256) | FR-001 |
 | SR-002 | Strong secret configuration | Reject weak cryptographic secret configuration and enforce minimum secret strength. | High | Done   | André Reis (1191256) | FR-002 |
 | SR-003 | Token expiration enforcement | Issue tokens with bounded validity and reject expired tokens. | High | Done   | André Reis (1191256) | FR-002 |
@@ -44,7 +44,7 @@ ASVS note: the scoped ASVS items from Phase 1 remain the validation baseline for
 | SR-014 | Injection-safe data access | Ensure query inputs are handled as data and cannot change intended data access behavior. | High | Done   | Francisco Peixoto (1211648) | - |
 | SR-015 | Auth and registration rate limiting | Enforce configurable rate limits for authentication and registration endpoints. | High | Done   | André Reis (1191256) | FR-001, FR-002 |
 | SR-016 | Token revocation support | Reject revoked tokens and invalidate sessions when required. | High | Done   | André Reis (1191256) | FR-002 |
-| SR-19 | Container image security policy | Enforce a container image policy with vulnerability scanning, trusted base images, and registry controls. | High | To Do  | André Reis (1191256) | - |
+| SR-19 | Container image security policy | Enforce a container image policy with vulnerability scanning, trusted base images, and registry controls. | High | Done   | André Reis (1191256) | - |
 | SR-20 | Doppler-managed secrets | Secrets shall be managed via Doppler and injected at runtime or pipeline execution. No secrets should be hardcoded or stored in source control. | High | Done   | André Reis (1191256) | - |
 | SR-017 | Malicious upload protections | Reject uploaded content that fails type validation or security scanning rules. | High | To Do  | Pedro Ferreira (1210825) | FR-007 |
 | SR-018 | Secure bootstrap policy | Enforce controlled initial admin provisioning without weak defaults. | High | To Do  | Francisco Peixoto (1211648) | FR-011 |

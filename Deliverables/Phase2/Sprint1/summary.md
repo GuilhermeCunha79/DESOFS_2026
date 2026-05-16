@@ -6,7 +6,7 @@ Phase 2 Sprint 1 moves the project from the Phase 1 SSDLC planning baseline into
 
 The primary source for Sprint 1 scope, status, workstreams, and dependencies is [Planning.md](Planning.md). This summary is intentionally organized at sprint level so it can reference implementation evidence from all workstreams as it becomes available, rather than describing only one contributor's work.
 
-The CI/CD and DevSecOps process is documented separately in [CI/CD Process and DevSecOps Pipeline](ci-cd-process.md). That document explains both the branch-level CI workflow and the mandatory pull request pipeline used to enforce automated build, test, static analysis, dependency analysis, secret scanning, quality, and artifact scanning gates.
+The CI/CD and DevSecOps process is documented separately in [CI/CD Process and DevSecOps Pipeline](ci-cd-process.md). That document explains the branch-level CI workflow, the mandatory pull request pipeline, and the protected-branch promotion path that now enforces automated build, test, static analysis, dependency analysis, secret scanning, container image scanning, immutable image publication, GitHub Release creation, and DEI cloud deployment.
 
 ### Phase 2 Sprint 1 Activities Summary
 
@@ -17,7 +17,7 @@ Sprint 1 work is organized around the following themes derived from [Planning.md
 - Department governance and auditability: department management, membership flows, immutable audit trail generation, audit completeness, non-predictable identifiers, and uniqueness constraints.
 - Document handling and storage security: upload metadata, document lifecycle maintenance, catalog and retrieval work, path traversal protection, safe filename handling, upload limits, and malicious upload protections.
 - Platform bootstrap and runtime posture: controlled initial platform bootstrap, least-privilege runtime execution, injection-safe data access, and secure bootstrap policy.
-- DevSecOps and delivery governance: secure coding checklist, ASVS consultation, secret leak prevention, static analysis, dependency risk control, mandatory CI/CD gates, security test expansion, peer review, and documentation upkeep.
+- DevSecOps and delivery governance: secure coding checklist, ASVS consultation, secret leak prevention, static analysis, dependency risk control, mandatory CI/CD gates, container image release controls, Doppler-managed deployment, peer review, and documentation upkeep.
 
 This structure allows future evidence files from other workstreams to be added without changing the purpose of the summary. Each evidence artifact should map back to one or more `FR`, `NFR`, `SR`, or `SDR` identifiers from the planning table.
 
@@ -61,7 +61,7 @@ Additional implementation evidence documents should be added to this section as 
 | Evidence area | Related planning items | Current artifact |
 |---|---|---|
 | Sprint planning and workstreams | All `FR`, `NFR`, `SR`, and `SDR` items | [Planning.md](Planning.md) |
-| CI/CD and DevSecOps process | `NFR-004`, `SDR-001`, `SDR-004`, `SDR-005`, `SDR-006`, `SDR-007`, `SDR-010` | [ci-cd-process.md](ci-cd-process.md), [SDR-007 documentation](SDR-007/SDR-007-mandatory-devsecops-pipeline.md) |
+| CI/CD and DevSecOps process | `NFR-004`, `NFR-007`, `NFR-008`, `NFR-009`, `SR-019`, `SR-020`, `SDR-001`, `SDR-004`, `SDR-005`, `SDR-006`, `SDR-007`, `SDR-010` | [ci-cd-process.md](ci-cd-process.md), [SDR-007 documentation](SDR-007/SDR-007-mandatory-devsecops-pipeline.md), [deployment README](../../../../deployment/README.md) |
 | Secure coding checklist and pull request template | `SDR-001`, `SDR-002`, `SDR-003`, `SDR-009`, `SDR-010` | [SDR-001 documentation](SDR-001/SDR-001-secure-coding-checklist.md), `.github/PULL_REQUEST_TEMPLATE.md` |
 | Third-party review discipline | `SDR-003`, `SDR-006` | [SDR-003 documentation](SDR-003/sdr-003-review-discipline-setup-guide.md) |
 | Security-focused peer review | `SDR-009` | [SDR-009 documentation](SDR-009/sdr-009-security-peer-review-setup-guide.md) |
@@ -81,7 +81,12 @@ The following evidence is currently consolidated in this summary to avoid mainta
 - `FR-010 Immutable audit trail generation` and `SR-010 Audit event completeness`: implemented through `AuditService` and `AuditRepositoryImpl`. Audit events require actor, action, target, and timestamp, and application-level repository behavior rejects saves with an existing audit id.
 - `NFR-003 Repeatable schema evolution`: implemented through Flyway migrations in `backend/src/main/resources/db/migration`, with Hibernate DDL validation and Flyway enabled in production configuration.
 - `NFR-004 Automated build and security gates` and `SDR-007 Mandatory DevSecOps pipeline`: implemented through `.github/workflows/branch-workflow.yml`, `.github/workflows/pull-request-workflow.yml`, and `.github/workflows/main-workflow.yml`.
+- `NFR-007 Docker image publication`: implemented through the `publish-container-image` job in `.github/workflows/main-workflow.yml`, which builds the production runtime image from the validated JAR artifact, applies immutable version tagging, and records the published digest.
+- `NFR-008 GitHub Release creation`: implemented through the `github-release` job in `.github/workflows/main-workflow.yml`, which creates or updates a release named with the immutable version tag and records the published image reference and digest.
+- `NFR-009 DEI cloud deployment`: implemented through the `deploy-production` job in `.github/workflows/main-workflow.yml` together with `deployment/docker-compose.swarm.yml` and `deployment/remote-deploy.sh`.
 - `SDR-001 Secure coding checklist`: implemented through `.github/PULL_REQUEST_TEMPLATE.md` and the `secure-coding-checklist` job inside `.github/workflows/pull-request-workflow.yml`. The pull request template also records change purpose, change type, security impact, ASVS consultation, dependency review, and validation evidence.
+- `SR-019 Container image security policy`: implemented through the blocking Trivy image scan in `publish-container-image`, with archived SARIF and text reports.
+- `SR-020 Doppler-managed secrets`: implemented through deployment-time rendering of the production Swarm compose file with Doppler-managed variables and without storing application secrets in source control.
 - `SR-012 Non-predictable identifiers`: implemented through UUID identifiers in entities and migrations.
 - `SR-013 Uniqueness constraints`: implemented with application-level duplicate checks and database unique constraints for users and departments.
 
@@ -94,7 +99,9 @@ Recorded local validation:
 Required repository settings:
 
 - Configure GitHub Actions secrets: `SONAR_TOKEN`, `NVD_API_KEY`, and any Gitleaks license/secret required by the selected Gitleaks action configuration.
+- Configure GitHub Actions secrets for the protected-branch promotion path: `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, `DEI_SSH_HOST`, `DEI_SSH_PORT`, `DEI_SSH_USER`, `DEI_SSH_PRIVATE_KEY`, `DEI_SSH_KNOWN_HOSTS`, `DEI_HEALTHCHECK_URL`, `DOPPLER_PROJECT`, `DOPPLER_CONFIG`, and `DOPPLER_TOKEN`.
 - Configure branch protection to require `Required DevSecOps gates` before merge.
+- Protect the `production` GitHub environment if manual approval or tighter secret scoping is desired.
 
 ## 6. Main Sprint Themes
 
@@ -104,7 +111,7 @@ The sprint is not limited to CI/CD. CI/CD is one delivery-governance theme insid
 2. Security implementation for authentication, authorization, input validation, file handling, auditability, rate limiting, token lifecycle, and secure bootstrap behavior.
 3. Non-functional controls for stateless behavior, schema evolution, upload limits, least-privilege execution, minimal disclosure, and automated quality gates.
 4. Secure development controls for checklist-driven implementation, ASVS consultation, peer review, dependency review, secret prevention, security testing, and documentation evidence.
-5. CI/CD controls for branch feedback, mandatory pull request gates, branch protection, build/test evidence, static analysis, dependency scanning, secret scanning, quality analysis, and container artifact scanning.
+5. CI/CD controls for branch feedback, mandatory pull request gates, branch protection, build/test evidence, static analysis, dependency scanning, secret scanning, container image publication, release management, and controlled production deployment.
 
 ## 7. Sprint 1 Handoff Priorities
 

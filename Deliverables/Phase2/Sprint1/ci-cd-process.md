@@ -4,7 +4,7 @@
 
 This document explains the Continuous Integration and Continuous Delivery process implemented for Phase 2, Sprint 1. The process operationalizes the security and delivery controls planned in [Planning.md](Planning.md), especially `NFR-004 Automated build and security gates`, `SDR-001 Secure coding checklist`, and `SDR-007 Mandatory DevSecOps pipeline`.
 
-The implemented process focuses on pre-merge and post-merge assurance. It now uses three GitHub Actions workflows: [Feature Branch CI](../../../../.github/workflows/branch-workflow.yml) for lightweight development-branch feedback, [Pull Request Validation](../../../../.github/workflows/pull-request-workflow.yml) for mandatory merge validation, and [Production DevSecOps Pipeline](../../../../.github/workflows/main-workflow.yml) for production-branch pushes and manual dispatch. The current delivery scope includes build, test, and security validation only; Docker image build, release, and deployment remain future placeholders.
+The implemented process focuses on pre-merge and post-merge assurance. It now uses three GitHub Actions workflows: [Feature Branch CI](../../../../.github/workflows/branch-workflow.yml) for lightweight development-branch feedback, [Pull Request Validation](../../../../.github/workflows/pull-request-workflow.yml) for mandatory merge validation, and [Production DevSecOps Pipeline](../../../../.github/workflows/main-workflow.yml) for production-branch pushes and manual dispatch. The main workflow now completes the protected-branch delivery path end to end: it validates the codebase, builds the production container image from the validated JAR artifact, blocks publication on High/Critical container findings, publishes immutable Docker Hub tags, creates or updates a GitHub Release, and deploys the immutable image to the DEI cloud Docker Swarm environment.
 
 ## 2. Process Overview
 
@@ -14,8 +14,8 @@ The CI/CD process follows a layered control model:
 2. Branch-level CI gives early feedback while developers are still working outside the protected branch.
 3. Pull request controls require explicit secure coding and review evidence through the embedded SDR-001 checklist gate.
 4. GitHub Actions validates build correctness, test behavior, static security properties, dependency risk, and code quality.
-5. The main workflow reserves release and deploy stages as placeholders until those delivery steps are intentionally introduced.
-6. Pipeline outputs, reports, and documentation provide evidence for review and sprint traceability.
+5. The main workflow promotes only already-validated artifacts into image publication, GitHub Release, and production deployment stages.
+6. Pipeline outputs, reports, deployment logs, and documentation provide evidence for review and sprint traceability.
 
 This structure links implementation activity to the Secure Software Development Life Cycle designed in Phase 1: requirements and secure development requirements are transformed into automated gates, and automated gates produce reviewable evidence for Phase 2 implementation.
 
@@ -90,7 +90,7 @@ The primary mandatory validation workflow is `.github/workflows/pull-request-wor
 
 The workflow runs on pull requests when they are opened, synchronized, reopened, or marked ready for review.
 
-It executes the same validation chain as the main workflow, except for the future release and deploy placeholders. The workflow also includes the `secure-coding-checklist` job, which enforces the SDR-001 PR description checks before merge.
+It executes the same validation chain as the main workflow before the protected-branch-only publication and deployment stages. The workflow also includes the `secure-coding-checklist` job, which enforces the SDR-001 PR description checks before merge.
 
 The workflow also defines concurrency control so that older runs for the same workflow and reference are cancelled when newer commits arrive. This avoids reviewing stale results and keeps the latest commit as the authoritative validation target.
 
@@ -113,6 +113,10 @@ MAVEN_CLI_OPTS: -B -ntp -f backend/pom.xml
 | SCA | `sca-dependency-check` | Detect vulnerable third-party dependencies using OWASP Dependency-Check. | Dependency-Check XML and HTML reports. |
 | Code quality gate | `sonarcloud` | Submit code, test, and coverage context to SonarQube/SonarCloud. | SonarCloud quality information and summary output. |
 | Required aggregate gate | `required-devsecops-gates` | Fail the pipeline if any required upstream gate fails. | Test, security, and Sonar summaries plus final pass/fail status. |
+| Container image build and publish | `publish-container-image` | Build the production image from the validated JAR artifact, tag it immutably, and publish it only after container scanning passes. | Published Docker Hub tags, image digest, and metadata artifact. |
+| Container image vulnerability gate | `publish-container-image` | Run Trivy against the release image and block publication on High/Critical findings. | Trivy SARIF and text reports, plus GitHub code scanning upload. |
+| Release orchestration | `github-release` | Create or update a GitHub Release for the immutable build. | GitHub Release with version tag, release notes, and image digest reference. |
+| Production deployment | `deploy-production` | Deploy the immutable image to the DEI Docker Swarm environment and validate readiness. | Deployment job logs, Swarm update status, and post-deploy health-check outcome. |
 
 The final job is named `required-devsecops-gates`. This is the status check that should be configured as mandatory in branch protection. By aggregating all upstream gates, the branch protection rule can depend on one stable required check while still enforcing the full validation chain.
 
@@ -151,11 +155,42 @@ The SonarQube job depends on the build, unit test, and integration test jobs. It
 
 The job requires `SONAR_TOKEN` and uses `sonar-project.properties` to identify the project and organization. This supports centralized visibility over maintainability, reliability, coverage, and security-related quality indicators.
 
-### 6.5 Future Container Artifact Scanning
+### 6.5 Container Image Security Policy
 
-The current workflow set intentionally does not build Docker images or perform release/deploy promotion. Those delivery stages are reserved as placeholders in the main workflow until the team is ready to operationalize them.
+`SR-019` is implemented in the protected-branch pipeline by scanning the production image before any registry publication occurs.
 
-When that work is introduced, the container artifact scan should validate the produced runtime image before release or deployment. Until then, the CI/CD system stops at build, test, secret scanning, SAST, SCA, and SonarQube validation.
+The `publish-container-image` job:
+
+1. Downloads the already-built backend JAR artifact from the validated `build` job.
+2. Builds the production image with `backend/Dockerfile.prod`, which uses a dedicated runtime-only image layout instead of rebuilding the application from source in the release stage.
+3. Runs Trivy in SARIF mode for archival and GitHub security upload.
+4. Runs Trivy again as a blocking gate for High/Critical findings.
+5. Publishes the image to Docker Hub only if the blocking Trivy gate succeeds.
+6. Records the immutable digest for release and deployment traceability.
+
+This flow was chosen because it supports the specific requirement from `SR-019`: publication must be blocked when the container image contains High or Critical vulnerabilities.
+
+### 6.6 Release and Deployment Promotion
+
+`NFR-007`, `NFR-008`, `NFR-009`, and `SR-020` are implemented in sequence after the required verification gates pass.
+
+#### Docker image publication
+
+- The protected-branch workflow computes an immutable version tag from the Maven project version and GitHub run number.
+- The image is published to Docker Hub using both the immutable version tag and a rolling `latest` tag.
+- The immutable digest is captured with Docker tooling and saved as workflow evidence.
+
+#### GitHub Release creation
+
+- The `github-release` job creates or updates a release named with the immutable version tag.
+- Release notes record the image reference, immutable digest, workflow run URL, and the fact that the blocking Trivy image gate passed before publication.
+
+#### DEI cloud deployment
+
+- The `deploy-production` job runs only after the protected-branch validation, image publication, and GitHub Release stages succeed.
+- Deployment uses SSH with pinned host trust, a least-privilege deployment user, and a synchronized deployment bundle from the repository.
+- The remote deployment script renders the Swarm compose file with Doppler-managed variables, applies it with `docker stack deploy`, waits for the API service to converge to `2/2` replicas, checks the public readiness endpoint, and triggers `docker service rollback` if readiness validation fails.
+- The Swarm stack uses two API replicas, `start-first` rolling updates, update parallelism `1`, rollback-aware update policy, health checks, restart policies, and resource reservations/limits.
 
 ## 7. Evidence Collection
 
@@ -167,10 +202,14 @@ The pipeline preserves evidence in multiple forms:
 - JaCoCo coverage reports.
 - SpotBugs XML reports.
 - OWASP Dependency-Check XML and HTML reports.
+- Trivy SARIF and text reports for the release image.
+- Docker Hub image references and immutable digests captured in the workflow metadata artifact.
+- GitHub Release notes for protected-branch promotions.
+- Deployment job logs and Swarm service update status for production promotions.
 - GitHub Actions job results for Gitleaks, SonarQube, and the required aggregation gate.
 - Summary output generated by `.github/scripts/test-summary.py`, `.github/scripts/security-summary.py`, and `.github/scripts/sonar-summary.py`.
 
-Sprint 1 validation evidence is consolidated in [summary.md](summary.md) and in the specific SDR documentation. The CI/CD process requires `SONAR_TOKEN`, `NVD_API_KEY`, and optional `GITLEAKS_LICENSE` configuration to preserve the intended evidence chain.
+Sprint 1 validation evidence is consolidated in [summary.md](summary.md) and in the specific SDR documentation. The CI/CD process now also depends on Docker Hub, SSH, and Doppler repository secrets to preserve the protected-branch release and deployment evidence chain.
 
 ## 8. Traceability to Sprint 1 Planning
 
@@ -186,6 +225,11 @@ The implemented CI/CD process directly supports the following Sprint 1 planning 
 | `SDR-006 Continuous dependency risk control` | Dependency-Check and Dependabot support recurring dependency visibility. |
 | `SDR-007 Mandatory DevSecOps pipeline` | The full workflow set implements the required mandatory pre-merge gate chain. |
 | `SDR-010 Documentation and evidence upkeep` | Pipeline evidence and Sprint 1 documentation preserve reviewable proof of implementation. |
+| `NFR-007 Docker image publishing` | Protected-branch automation publishes immutable Docker Hub images and records the image digest. |
+| `NFR-008 GitHub Release creation` | Protected-branch automation creates or updates GitHub Releases for immutable builds. |
+| `NFR-009 DEI cloud deployment` | Protected-branch automation deploys the immutable image to the DEI server through a controlled Swarm rollout. |
+| `SR-019 Container image security policy` | Trivy blocks image publication on High/Critical findings and archives the scan reports. |
+| `SR-020 Doppler-managed secrets` | Deployment renders the production stack with Doppler-managed variables instead of storing application secrets in the repository. |
 
 ## 9. Required Repository Configuration
 
@@ -194,22 +238,28 @@ The pipeline requires the following repository and branch settings:
 - `SONAR_TOKEN` must be configured as a GitHub Actions secret.
 - `NVD_API_KEY` must be configured as a GitHub Actions secret.
 - `GITLEAKS_LICENSE` may be configured if required by the selected Gitleaks action usage.
+- `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` must be configured for immutable image publication.
+- `DEI_SSH_HOST`, `DEI_SSH_PORT`, `DEI_SSH_USER`, `DEI_SSH_PRIVATE_KEY`, and `DEI_SSH_KNOWN_HOSTS` must be configured for remote deployment with pinned host trust.
+- `DEI_HEALTHCHECK_URL` must be configured for post-deployment readiness validation.
+- `DOPPLER_PROJECT`, `DOPPLER_CONFIG`, and `DOPPLER_TOKEN` must be configured for deployment-time secret injection.
 - Branch protection must require the `required-devsecops-gates` status check before merge.
+- The `production` GitHub environment should be used to scope or protect deployment-time secrets and approvals if the team wants an additional promotion boundary.
 - Pull requests affecting backend code must use the project PR template and complete the secure coding checklist embedded in the pull-request workflow.
 
-Without these settings, the workflow may run but the intended governance model is incomplete because merges could bypass the security evidence chain.
+Without these settings, the workflow may run but the intended governance and promotion model is incomplete because image publication or deployment would fail or could bypass the expected evidence chain.
 
 ## 10. Limitations and Future Improvements
 
-The current process is intentionally focused on CI and delivery readiness. The main limitations are:
+The current process is intentionally focused on Sprint 1 priorities. The main remaining limitations are:
 
-- No automatic Docker image build, release, or deployment is implemented yet.
+- The deployment target is a single server, so the two API replicas provide rolling-update continuity but not multi-node fault tolerance.
+- Uploaded document storage is still local to the deployment node, which is why the API service is pinned to the Swarm manager node.
 - No DAST or runtime security test stage is currently present.
-- Release artifact signing, provenance generation, and SBOM publication are not yet implemented.
-- Dependency-Check depends on correct NVD API configuration and external data availability.
+- Release artifact signing, provenance attestations, and SBOM publication are not yet implemented.
+- Dependency-Check and Trivy still depend on external vulnerability data availability.
 
-Future iterations should consider adding Docker build, release, deployment, runtime smoke tests, DAST, SBOM generation, artifact signing, and stricter release controls once the team is ready to manage the resulting operational workload.
+Future iterations should consider network-attached or object-based document storage, multi-node Swarm or a different orchestrator, DAST, SBOM generation, artifact signing, provenance attestations, and stricter environment promotion policies.
 
 ## 11. Conclusion
 
-The implemented CI/CD process converts Sprint 1 security planning into enforceable DevSecOps controls. It provides early branch-level feedback through `Feature Branch CI`, validates code quality, test behavior, dependency risk, secret hygiene, and static security properties before merge through `Pull Request Validation`, and uses `Production DevSecOps Pipeline` for production-branch validation with future release/deploy placeholders. The final required gate provides a single branch-protection control point while preserving detailed evidence for auditability and sprint review.
+The implemented CI/CD process converts Sprint 1 security planning into enforceable DevSecOps controls. It provides early branch-level feedback through `Feature Branch CI`, validates code quality, test behavior, dependency risk, secret hygiene, and static security properties before merge through `Pull Request Validation`, and uses `Production DevSecOps Pipeline` to promote validated artifacts into immutable image publication, GitHub Release creation, and controlled DEI cloud deployment. The final required gate still provides a single branch-protection control point while the protected-branch stages preserve the operational evidence needed for auditability, traceability, and rollback-friendly production promotion.
