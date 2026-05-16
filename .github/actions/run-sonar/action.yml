@@ -1,0 +1,38 @@
+name: run-sonar
+description: Run the SonarQube scan with cached scanner dependencies.
+
+inputs:
+  sonar-token:
+    description: Sonar token for the scan.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Cache SonarQube packages
+      uses: actions/cache@v5
+      with:
+        path: ~/.sonar/cache
+        key: ${{ runner.os }}-sonar
+        restore-keys: ${{ runner.os }}-sonar
+
+    - name: Validate Sonar token
+      shell: bash
+      env:
+        SONAR_TOKEN: ${{ inputs.sonar-token }}
+      run: |
+        set -euo pipefail
+
+        if [[ -z "${SONAR_TOKEN}" ]]; then
+          echo "SONAR_TOKEN secret is required for the SonarQube gate."
+          exit 1
+        fi
+
+    - name: Run SonarQube scan
+      uses: SonarSource/sonarqube-scan-action@v8
+      with:
+        args: >
+          -Dsonar.junit.reportPaths=backend/target/surefire-reports,backend/target/failsafe-reports
+          -Dsonar.coverage.jacoco.xmlReportPaths=backend/target/site/jacoco/jacoco.xml
+      env:
+        SONAR_TOKEN: ${{ inputs.sonar-token }}

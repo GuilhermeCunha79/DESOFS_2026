@@ -80,8 +80,8 @@ The following evidence is currently consolidated in this summary to avoid mainta
 - `FR-006 Department management and membership`: implemented through `DepartmentController`, `DepartmentService`, department repositories, DTOs, and persistence mapping. Create, list, get, update, delete, and join flows are covered.
 - `FR-010 Immutable audit trail generation` and `SR-010 Audit event completeness`: implemented through `AuditService` and `AuditRepositoryImpl`. Audit events require actor, action, target, and timestamp, and application-level repository behavior rejects saves with an existing audit id.
 - `NFR-003 Repeatable schema evolution`: implemented through Flyway migrations in `backend/src/main/resources/db/migration`, with Hibernate DDL validation and Flyway enabled in production configuration.
-- `NFR-004 Automated build and security gates` and `SDR-007 Mandatory DevSecOps pipeline`: implemented through `.github/workflows/branch-basic-ci.yml` and `.github/workflows/sdr-007-mandatory-devsecops-pipeline.yml`.
-- `SDR-001 Secure coding checklist`: implemented through `.github/PULL_REQUEST_TEMPLATE.md` and `.github/workflows/sdr-001-secure-coding-checklist.yml`. The pull request template also records change purpose, change type, security impact, ASVS consultation, dependency review, and validation evidence.
+- `NFR-004 Automated build and security gates` and `SDR-007 Mandatory DevSecOps pipeline`: implemented through `.github/workflows/branch-workflow.yml`, `.github/workflows/pull-request-workflow.yml`, and `.github/workflows/main-workflow.yml`.
+- `SDR-001 Secure coding checklist`: implemented through `.github/PULL_REQUEST_TEMPLATE.md` and the `secure-coding-checklist` job inside `.github/workflows/pull-request-workflow.yml`. The pull request template also records change purpose, change type, security impact, ASVS consultation, dependency review, and validation evidence.
 - `SR-012 Non-predictable identifiers`: implemented through UUID identifiers in entities and migrations.
 - `SR-013 Uniqueness constraints`: implemented with application-level duplicate checks and database unique constraints for users and departments.
 
