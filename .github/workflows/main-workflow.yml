@@ -359,6 +359,7 @@ jobs:
     needs:
       - required-devsecops-gates
     permissions:
+      actions: read
       contents: read
       security-events: write
     outputs:

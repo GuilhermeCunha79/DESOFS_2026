@@ -91,7 +91,7 @@ Optional but supported Doppler-managed overrides include:
 - `RATE_LIMIT_REDIS_CONNECT_TIMEOUT`
 - `RATE_LIMIT_REDIS_SSL`
 - `APP_PUBLISHED_PORT`
-- `JAVA_TOOL_OPTIONS`
+- `JAVA_TOOL_OPTIONS` (for example, to set memory limits or GC options)
 
 ## Operational Notes
 
