@@ -4,7 +4,7 @@
 
 This document explains the Continuous Integration and Continuous Delivery process implemented for Phase 2, Sprint 1. The process operationalizes the security and delivery controls planned in [Planning.md](Planning.md), especially `NFR-004 Automated build and security gates`, `SDR-001 Secure coding checklist`, and `SDR-007 Mandatory DevSecOps pipeline`.
 
-The implemented process focuses on pre-merge and post-merge assurance. It now uses three GitHub Actions workflows: [Branch Workflow](../../../../.github/workflows/branch-workflow.yml) for lightweight development-branch feedback, [Pull Request Workflow](../../../../.github/workflows/pull-request-workflow.yml) for mandatory merge validation, and [Main Workflow](../../../../.github/workflows/main-workflow.yml) for production-branch pushes and manual dispatch. The current delivery scope includes build, test, and security validation only; Docker image build, release, and deployment remain future placeholders.
+The implemented process focuses on pre-merge and post-merge assurance. It now uses three GitHub Actions workflows: [Feature Branch CI](../../../../.github/workflows/branch-workflow.yml) for lightweight development-branch feedback, [Pull Request Validation](../../../../.github/workflows/pull-request-workflow.yml) for mandatory merge validation, and [Production DevSecOps Pipeline](../../../../.github/workflows/main-workflow.yml) for production-branch pushes and manual dispatch. The current delivery scope includes build, test, and security validation only; Docker image build, release, and deployment remain future placeholders.
 
 ## 2. Process Overview
 
@@ -32,7 +32,7 @@ These controls are important because CI/CD is not treated only as a technical bu
 
 ### 3.1 Pull Request Template Rationale
 
-The pull request template is implemented in `.github/PULL_REQUEST_TEMPLATE.md`. It was kept as part of the normal pull request workflow instead of as a separate manual checklist because the pull request is the natural review boundary where code, discussion, automated checks, and approval evidence are already grouped.
+The pull request template is implemented in `.github/PULL_REQUEST_TEMPLATE.md`. It was kept as part of the normal Pull Request Validation workflow instead of as a separate manual checklist because the pull request is the natural review boundary where code, discussion, automated checks, and approval evidence are already grouped.
 
 The template is structured to make every change explain its purpose, risk, review needs, and validation evidence before merge:
 
@@ -53,11 +53,11 @@ This template also supports automation. The embedded `secure-coding-checklist` j
 
 The project uses three complementary GitHub Actions workflows:
 
-- `.github/workflows/branch-workflow.yml`, named `Branch Workflow`, for early validation of non-protected development branches.
-- `.github/workflows/pull-request-workflow.yml`, named `Pull Request Workflow`, for mandatory pull request validation and the embedded SDR-001 checklist gate.
-- `.github/workflows/main-workflow.yml`, named `Main Workflow`, for protected branch pushes and manual dispatch.
+- `.github/workflows/branch-workflow.yml`, named `Feature Branch CI`, for early validation of non-protected development branches.
+- `.github/workflows/pull-request-workflow.yml`, named `Pull Request Validation`, for mandatory pull request validation and the embedded SDR-001 checklist gate.
+- `.github/workflows/main-workflow.yml`, named `Production DevSecOps Pipeline`, for protected branch pushes and manual dispatch.
 
-### 4.1 Branch Workflow
+### 4.1 Feature Branch CI
 
 The branch pipeline runs on pushes to development branches, excluding `main` and `master`:
 
@@ -71,7 +71,7 @@ on:
 
 Its purpose is to give fast feedback before a pull request is opened or updated. This helps developers detect build and secret-management issues while the work is still isolated in a feature branch.
 
-The branch workflow contains four jobs:
+The Feature Branch CI workflow contains four jobs:
 
 | Job | Objective |
 |---|---|
@@ -82,11 +82,11 @@ The branch workflow contains four jobs:
 
 The workflow also uses concurrency control with `cancel-in-progress: true`, so newer pushes to the same branch cancel older branch runs. This keeps the feedback focused on the latest branch state and avoids wasting CI capacity on obsolete commits.
 
-The branch pipeline is intentionally lighter than the mandatory pull request pipeline. It is an early feedback mechanism, not the final merge authority. A branch can pass `Branch Workflow` and still be required to pass the full pull request workflow before merge.
+The branch pipeline is intentionally lighter than the mandatory pull request pipeline. It is an early feedback mechanism, not the final merge authority. A branch can pass `Feature Branch CI` and still be required to pass the full Pull Request Validation workflow before merge.
 
-### 4.2 Pull Request Workflow
+### 4.2 Pull Request Validation
 
-The primary mandatory validation workflow is `.github/workflows/pull-request-workflow.yml`, named `Pull Request Workflow`.
+The primary mandatory validation workflow is `.github/workflows/pull-request-workflow.yml`, named `Pull Request Validation`.
 
 The workflow runs on pull requests when they are opened, synchronized, reopened, or marked ready for review.
 
@@ -162,7 +162,7 @@ When that work is introduced, the container artifact scan should validate the pr
 The pipeline preserves evidence in multiple forms:
 
 - Completed pull request template sections, including secure coding, security impact, ASVS consultation, dependency review, and validation evidence.
-- Branch Workflow results for feature-branch pushes, including build, unit test, integration test, and Gitleaks outcomes.
+- Feature Branch CI results for feature-branch pushes, including build, unit test, integration test, and Gitleaks outcomes.
 - Maven test reports for unit and integration tests.
 - JaCoCo coverage reports.
 - SpotBugs XML reports.
@@ -212,4 +212,4 @@ Future iterations should consider adding Docker build, release, deployment, runt
 
 ## 11. Conclusion
 
-The implemented CI/CD process converts Sprint 1 security planning into enforceable DevSecOps controls. It provides early branch-level feedback through `Branch Workflow`, validates code quality, test behavior, dependency risk, secret hygiene, and static security properties before merge through `Pull Request Workflow`, and uses `Main Workflow` for production-branch validation with future release/deploy placeholders. The final required gate provides a single branch-protection control point while preserving detailed evidence for auditability and sprint review.
+The implemented CI/CD process converts Sprint 1 security planning into enforceable DevSecOps controls. It provides early branch-level feedback through `Feature Branch CI`, validates code quality, test behavior, dependency risk, secret hygiene, and static security properties before merge through `Pull Request Validation`, and uses `Production DevSecOps Pipeline` for production-branch validation with future release/deploy placeholders. The final required gate provides a single branch-protection control point while preserving detailed evidence for auditability and sprint review.

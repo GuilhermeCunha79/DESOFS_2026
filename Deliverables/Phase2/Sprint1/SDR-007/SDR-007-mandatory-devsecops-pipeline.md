@@ -4,8 +4,8 @@
 Integrate mandatory pre-merge security and quality gates in CI.
 
 ## Implemented artifact
-- Main workflow: `.github/workflows/main-workflow.yml`
-- Pull request workflow: `.github/workflows/pull-request-workflow.yml`
+- Production DevSecOps Pipeline: `.github/workflows/main-workflow.yml`
+- Pull Request Validation workflow: `.github/workflows/pull-request-workflow.yml`
 
 ## Implemented required jobs
 - Build and tests (`mvn clean package`, `mvn verify` with unit/integration splits)

@@ -1,4 +1,4 @@
-name: branch-workflow
+name: Feature Branch CI
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
       - master
 
 concurrency:
-  group: branch-workflow-${{ github.ref }}
+  group: feature-branch-ci-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:

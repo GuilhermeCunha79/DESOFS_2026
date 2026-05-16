@@ -1,4 +1,4 @@
-name: main-workflow
+name: Production DevSecOps Pipeline
 
 on:
   push:
@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: main-workflow-${{ github.ref }}
+  group: production-devsecops-pipeline-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:

@@ -185,11 +185,11 @@ Follow the guidelines in [**Guidelines**](Deliverables/Phase2/Sprint1/guidelines
 
 Mandatory security and quality gates are enforced with GitHub Actions:
 
-- `Branch Workflow` (`.github/workflows/branch-workflow.yml`)
+- `Feature Branch CI` (`.github/workflows/branch-workflow.yml`)
 	- Lightweight push validation for non-main branches with build, unit tests, integration tests, and secret scanning.
-- `Pull Request Workflow` (`.github/workflows/pull-request-workflow.yml`)
+- `Pull Request Validation` (`.github/workflows/pull-request-workflow.yml`)
 	- Runs the full PR validation chain: build, unit tests, integration tests, secret scanning, SpotBugs, Dependency-Check, SonarQube, and the embedded `secure-coding-checklist` job for SDR-001.
-- `Main Workflow` (`.github/workflows/main-workflow.yml`)
+	- `Production DevSecOps Pipeline` (`.github/workflows/main-workflow.yml`)
 	- Runs the same validation chain on `main` and `master` pushes, plus manual dispatch, while keeping release and deploy as future placeholders.
 
 Required repository secrets for full pipeline operation:

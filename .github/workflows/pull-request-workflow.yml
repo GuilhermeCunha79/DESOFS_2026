@@ -1,11 +1,11 @@
-name: pull-request-workflow
+name: Pull Request Validation
 
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
 
 concurrency:
-  group: pull-request-workflow-${{ github.ref }}
+  group: pull-request-validation-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
