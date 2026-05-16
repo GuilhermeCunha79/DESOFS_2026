@@ -554,6 +554,22 @@ jobs:
           name: container-image-metadata
           path: release-assets
 
+      - name: Parse published image metadata
+        id: image-metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          python3 - <<'PY' >> "${GITHUB_OUTPUT}"
+          import json
+          from pathlib import Path
+
+          metadata = json.loads(Path("release-assets/container-image-metadata.json").read_text())
+          print(f"version_tag={metadata['versionTag']}")
+          print(f"image_ref={metadata['imageRef']}")
+          print(f"image_digest={metadata['digest']}")
+          PY
+
       - name: Download container scan reports
         uses: actions/download-artifact@v4
         with:
@@ -563,9 +579,9 @@ jobs:
       - name: Prepare release notes
         shell: bash
         env:
-          VERSION_TAG: ${{ needs.publish-container-image.outputs.version_tag }}
-          IMAGE_REF: ${{ needs.publish-container-image.outputs.image_ref }}
-          IMAGE_DIGEST: ${{ needs.publish-container-image.outputs.image_digest }}
+          VERSION_TAG: ${{ steps.image-metadata.outputs.version_tag }}
+          IMAGE_REF: ${{ steps.image-metadata.outputs.image_ref }}
+          IMAGE_DIGEST: ${{ steps.image-metadata.outputs.image_digest }}
         run: |
           set -euo pipefail
 
@@ -582,7 +598,7 @@ jobs:
       - name: Create or update GitHub Release
         uses: actions/github-script@v9
         env:
-          VERSION_TAG: ${{ needs.publish-container-image.outputs.version_tag }}
+          VERSION_TAG: ${{ steps.image-metadata.outputs.version_tag }}
         with:
           script: |
             const fs = require('fs');
@@ -678,6 +694,26 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v6
 
+      - name: Download image metadata artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: container-image-metadata
+          path: deployment-metadata
+
+      - name: Parse published image metadata
+        id: image-metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          python3 - <<'PY' >> "${GITHUB_OUTPUT}"
+          import json
+          from pathlib import Path
+
+          metadata = json.loads(Path("deployment-metadata/container-image-metadata.json").read_text())
+          print(f"image_ref={metadata['imageRef']}")
+          PY
+
       - name: Configure SSH trust and key material
         shell: bash
         env:
@@ -713,7 +749,7 @@ jobs:
           SSH_USER: ${{ secrets.DEI_SSH_USER }}
           DEPLOY_ROOT: ${{ env.DEPLOY_ROOT }}
           STACK_NAME: ${{ env.STACK_NAME }}
-          IMAGE_REF: ${{ needs.publish-container-image.outputs.image_ref }}
+          IMAGE_REF: ${{ steps.image-metadata.outputs.image_ref }}
           DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
           HEALTHCHECK_URL: ${{ secrets.DEI_HEALTHCHECK_URL }}
