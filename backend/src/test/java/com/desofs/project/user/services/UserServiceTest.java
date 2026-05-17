@@ -1,7 +1,8 @@
 package com.desofs.project.user.services;
 
 import com.desofs.project.audit.services.IAuditService;
-import com.desofs.project.shared.dtos.PageResponse;
+import com.desofs.project.shared.exceptions.RegistrationException;
+import com.desofs.project.shared.exceptions.UserNotFoundException;
 import com.desofs.project.user.dtos.RegisterRequest;
 import com.desofs.project.user.dtos.UserDto;
 import com.desofs.project.user.mapper.UserDtoMapper;
@@ -14,9 +15,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -113,8 +111,7 @@ class UserServiceTest {
         when(userRepository.existsByUsername("testuser")).thenReturn(true);
 
         assertThatThrownBy(() -> userService.register(request))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Username already exists");
+                .isInstanceOf(RegistrationException.class);
     }
 
     @Test
@@ -198,6 +195,6 @@ class UserServiceTest {
         when(userRepository.findById(unknownId)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> userService.findById(unknownId))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(UserNotFoundException.class);
     }
 }

@@ -78,8 +78,10 @@ The application follows **Domain-Driven Design** with four main aggregates:
 ├── Deliverables/             # Documentation and OWASP ASVS checklists
 │   ├── Phase1/               # Phase 1 summary
 │   └── checklists/           # OWASP ASVS Checklist
-├── .github/workflows/        # DevSecOps pipeline (SAST, SCA, Build)
-├── docker-compose.yml        # PostgreSQL + Application
+├── .github/workflows/        # DevSecOps pipeline, release, and deployment automation
+├── deployment/               # Swarm compose file and remote deployment script
+├── docker-compose.yml        # Local all-in-one Docker development workflow
+├── docker-compose-local.yml  # Local support services for Maven development
 └── README.md
 ```
 
@@ -110,6 +112,38 @@ docker compose -f docker-compose-local.yml --env-file .env.local up
 # Run the application
 cd backend && mvn spring-boot:run
 ```
+
+### Production Image Build
+
+The repository keeps two Dockerfiles on purpose:
+
+- `backend/Dockerfile`: local development image build from source.
+- `backend/Dockerfile.prod`: production runtime image used by the main workflow after the JAR artifact has already been built and validated.
+
+To build the production image locally for inspection:
+
+```bash
+cd backend
+mvn -DskipTests clean package
+docker build --pull -f Dockerfile.prod -t desofs-api:local .
+```
+
+### Production Deployment Assets
+
+- `deployment/docker-compose.swarm.yml` defines the Docker Swarm stack with:
+  - 2 API replicas
+  - `start-first` rolling updates with parallelism `1`
+  - rollback-aware update policy
+  - health checks for PostgreSQL, Redis, and the API readiness probe
+  - resource reservations and limits
+  - isolated internal overlay networking
+- `deployment/remote-deploy.sh` renders the Swarm stack with Doppler-managed variables, deploys the stack, validates service convergence, checks the readiness endpoint, and rolls back the API service if validation fails.
+
+The API health endpoints used for rollout validation are:
+
+- `GET /actuator/health`
+- `GET /actuator/health/liveness`
+- `GET /actuator/health/readiness`
 
 ### Run Tests
 
@@ -185,16 +219,31 @@ Follow the guidelines in [**Guidelines**](Deliverables/Phase2/Sprint1/guidelines
 
 Mandatory security and quality gates are enforced with GitHub Actions:
 
-- `SDR-001 Secure Coding Checklist Gate` (`.github/workflows/sdr-001-secure-coding-checklist.yml`)
-	- Requires secure coding checklist confirmations in PR description for backend changes.
-- `SDR-003 Third-Party Review Gate` (`.github/workflows/sdr-003-third-party-review.yml`)
-	- Verifies that dependencies/plugins/images are approved in `Deliverables/Phase2/Sprint1/SDR_003/approvals.json`.
-- `SDR-007 Mandatory DevSecOps Pipeline` (`.github/workflows/sdr-007-mandatory-devsecops-pipeline.yml`)
-	- Runs build/tests, secret scanning (Gitleaks), SAST (SpotBugs + FindSecBugs), SCA (OWASP Dependency-Check), SonarQube scan, and artifact scan (Trivy).
-	- Exposes a final required gate job: `Required DevSecOps gates`.
-- `SDR-009 Security Review Gate` (`.github/workflows/sdr-009-security-focused-peer-review.yml`)
-	- Enforces security-impact classification and review checklist for PRs touching security-sensitive paths.
+- `Feature Branch CI` (`.github/workflows/branch-workflow.yml`)
+  - Lightweight push validation for non-main branches with build, unit tests, integration tests, and secret scanning.
+- `Pull Request Validation` (`.github/workflows/pull-request-workflow.yml`)
+  - Runs the full PR validation chain: build, unit tests, integration tests, secret scanning, SpotBugs, Dependency-Check, SonarQube, and the embedded `secure-coding-checklist` job for SDR-001.
+- `Production DevSecOps Pipeline` (`.github/workflows/main-workflow.yml`)
+  - Re-runs the protected-branch validation chain on `main` and `master`.
+  - Builds a production image from the validated JAR artifact.
+  - Runs a blocking Trivy image scan and archives the SARIF and text reports.
+  - Publishes immutable Docker Hub image tags plus `latest`.
+  - Creates or updates a GitHub Release with the version tag and published image digest.
+  - Deploys the immutable image to the DEI Docker Swarm environment over SSH using the repository deployment assets.
 
-Required repository secrets for full pipeline operation:
+### Required GitHub Secrets
 
-- `SONAR_TOKEN` for SonarQube scan.
+- `SONAR_TOKEN`: SonarQube/SonarCloud token for the code-quality gate.
+- `NVD_API_KEY`: NVD API key used by OWASP Dependency-Check.
+- `GITLEAKS_LICENSE`: Optional Gitleaks license key if your selected configuration requires it.
+- `DOCKERHUB_USERNAME`: Docker Hub account or robot username that owns the target repository.
+- `DOCKERHUB_TOKEN`: Docker Hub access token used for image publication and remote registry login.
+- `DEI_SSH_HOST`: Hostname or IP address of the DEI deployment server.
+- `DEI_SSH_PORT`: SSH port for the deployment server.
+- `DEI_SSH_USER`: Least-privilege SSH user used by the deployment job.
+- `DEI_SSH_PRIVATE_KEY`: Private key matching the deployment user.
+- `DEI_SSH_KNOWN_HOSTS`: Pinned `known_hosts` entry for the deployment server.
+- `DEI_HEALTHCHECK_URL`: URL checked after deployment, typically the public readiness endpoint.
+- `DOPPLER_PROJECT`: Doppler project name used for deployment-time secret injection.
+- `DOPPLER_CONFIG`: Doppler config/environment name used for deployment.
+- `DOPPLER_TOKEN`: Doppler service token used by the deployment workflow to render the production stack securely.

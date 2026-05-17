@@ -1,10 +1,12 @@
 package com.desofs.project.shared.controller;
 
+import com.desofs.project.shared.exceptions.*;
 import com.giffing.bucket4j.spring.boot.starter.context.RateLimitException;
 import com.desofs.project.shared.exception.RateLimitExceededException;
 import jakarta.validation.ConstraintViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
@@ -60,10 +62,115 @@ public class GlobalExceptionHandler {
         return problem;
     }
 
-    @ExceptionHandler(SecurityException.class)
-    public ProblemDetail handleSecurityException(SecurityException ex) {
+    @ExceptionHandler(AccessDeniedException.class)
+    public ProblemDetail handleSecurityException(AccessDeniedException  ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, "Access denied");
         problem.setType(URI.create("about:access-denied"));
+        return problem;
+    }
+
+    @ExceptionHandler(DocumentNotFoundException.class)
+    public ProblemDetail handleDocumentNotFound(
+            DocumentNotFoundException ex) {
+
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.NOT_FOUND,
+                "Document not found"
+        );
+
+        problem.setType(URI.create("about:document-not-found"));
+        problem.setProperty("documentId", ex.getDocumentId());
+
+        return problem;
+    }
+
+    @ExceptionHandler(DepartmentNotFoundException.class)
+    public ProblemDetail handleDepartmentNotFound(
+            DepartmentNotFoundException ex) {
+
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.NOT_FOUND,
+                "Department not found"
+        );
+
+        problem.setType(URI.create("about:department-not-found"));
+        problem.setProperty("departmentId", ex.getDepartmentId());
+
+        return problem;
+    }
+
+    @ExceptionHandler(UserNotFoundException.class)
+    public ProblemDetail handleUserNotFound(
+            UserNotFoundException ex) {
+
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.NOT_FOUND,
+                "User not found"
+        );
+
+        problem.setType(URI.create("about:user-not-found"));
+        return problem;
+    }
+
+    @ExceptionHandler(EmptyFileException.class)
+    public ProblemDetail handleEmptyFile(EmptyFileException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.BAD_REQUEST,
+                ex.getMessage()
+        );
+
+        problem.setType(URI.create("about:empty-file"));
+
+        return problem;
+    }
+
+    @ExceptionHandler(DepartmentNameAlreadyExistsException.class)
+    public ProblemDetail handleDepartmentNameConflict(DepartmentNameAlreadyExistsException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.CONFLICT,
+                ex.getMessage()
+        );
+
+        problem.setType(URI.create("about:department-name-conflict"));
+
+        return problem;
+    }
+
+    @ExceptionHandler(ManagersNotFoundException.class)
+    public ProblemDetail handleUsersNotFound(
+            ManagersNotFoundException ex) {
+
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.NOT_FOUND,
+                "Some users were not found"
+        );
+
+        problem.setType(URI.create("about:users-not-found"));
+        problem.setProperty("missingUserIds", ex.getMissingUserIds());
+
+        return problem;
+    }
+
+    @ExceptionHandler(InvalidFilePathException.class)
+    public ProblemDetail handleInvalidFilePath(InvalidFilePathException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.BAD_REQUEST,
+                ex.getMessage()
+        );
+
+        problem.setType(URI.create("about:invalid-file-path"));
+
+        return problem;
+    }
+
+    @ExceptionHandler(RegistrationException.class)
+    public ProblemDetail handleRegistrationException(RegistrationException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.CONFLICT,
+                ex.getMessage()
+        );
+
+        problem.setType(URI.create("about:registration-error"));
         return problem;
     }
 

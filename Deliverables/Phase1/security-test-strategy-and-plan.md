@@ -122,7 +122,7 @@ DAST/IAST gate policy:
 Security tooling is integrated as progressive gates before deployment.
 
 Pipeline secret handling expectations:
-- Secrets used in CI/CD are fetched from HashiCorp Vault with least-privilege access; no long-lived secrets are stored in source control or static CI variables.
+- Secrets used in CI/CD are injected through Doppler with least-privilege access; application secrets are not stored in source control.
 
 Planned CI security flow:
 1. Build and unit tests.
@@ -220,8 +220,7 @@ Catalog note:
 | ST-129 | P2 | CI/Policy | GitHub Release created with version tag and artifact links after successful gates | NFR-008 | T-009 |
 | ST-130 | P2 | CI/Deployment | Automated deployment to DEI cloud uses the versioned image and records outcome | NFR-009 | T-013 |
 | ST-131 | P1 | CI/Security | Container image vulnerability scan blocks publish or release on High/Critical findings | SR-019 | T-009, T-013 |
-| ST-132 | P1 | CI/Security | Vault secret retrieval and least-privilege policy validated; no static secrets in pipeline | SR-020 | T-001, T-002, T-009 |
-
+| ST-132 | P1 | CI/Security | Doppler secret injection and least-privilege deployment policy validated; no application secrets are stored in source control | SR-020 | T-001, T-002, T-009 |
 
 
 

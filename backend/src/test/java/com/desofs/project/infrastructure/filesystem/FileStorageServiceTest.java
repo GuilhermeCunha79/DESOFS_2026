@@ -1,5 +1,6 @@
 package com.desofs.project.infrastructure.filesystem;
 
+import com.desofs.project.shared.exceptions.InvalidFilePathException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -19,8 +20,7 @@ class FileStorageServiceTest {
         Path outside = tempDir.resolve("..").resolve("outside");
 
         assertThatThrownBy(() -> service.createStorageDirectory(outside.toString()))
-                .isInstanceOf(SecurityException.class)
-                .hasMessageContaining("Path traversal attempt detected");
+                .isInstanceOf(InvalidFilePathException.class);
     }
 
     @Test
@@ -28,8 +28,7 @@ class FileStorageServiceTest {
         FileStorageService service = createService();
 
         assertThatThrownBy(() -> service.storeFile(tempDir.toString(), "../evil.txt", "data".getBytes()))
-                .isInstanceOf(SecurityException.class)
-                .hasMessageContaining("Path traversal attempt detected in filename");
+                .isInstanceOf(InvalidFilePathException.class);
     }
 
     @Test
@@ -38,8 +37,7 @@ class FileStorageServiceTest {
         Path outside = tempDir.resolve("..").resolve("outside.txt");
 
         assertThatThrownBy(() -> service.readFile(outside.toString()))
-                .isInstanceOf(SecurityException.class)
-                .hasMessageContaining("Path traversal attempt detected");
+                .isInstanceOf(InvalidFilePathException.class);
     }
 
     @Test
@@ -48,8 +46,7 @@ class FileStorageServiceTest {
         Path outside = tempDir.resolve("..").resolve("outside.txt");
 
         assertThatThrownBy(() -> service.deleteFile(outside.toString()))
-                .isInstanceOf(SecurityException.class)
-                .hasMessageContaining("Path traversal attempt detected");
+                .isInstanceOf(InvalidFilePathException.class);
     }
 
     private FileStorageService createService() {
