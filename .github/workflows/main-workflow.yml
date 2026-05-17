@@ -717,8 +717,8 @@ jobs:
       - name: Configure SSH trust and key material
         shell: bash
         env:
-          SSH_PRIVATE_KEY: ${{ secrets.DEI_SSH_PRIVATE_KEY }}
-          SSH_KNOWN_HOSTS: ${{ secrets.DEI_SSH_KNOWN_HOSTS }}
+          SSH_PRIVATE_KEY: ${{ secrets.AWS_SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.AWS_SSH_KNOWN_HOSTS }}
         run: |
           set -euo pipefail
 
@@ -728,12 +728,12 @@ jobs:
           printf '%s\n' "${SSH_KNOWN_HOSTS}" > "${HOME}/.ssh/known_hosts"
           chmod 644 "${HOME}/.ssh/known_hosts"
 
-      - name: Sync deployment bundle to the DEI server
+      - name: Sync deployment bundle to the AWS EC2 host
         shell: bash
         env:
-          SSH_HOST: ${{ secrets.DEI_SSH_HOST }}
-          SSH_PORT: ${{ secrets.DEI_SSH_PORT }}
-          SSH_USER: ${{ secrets.DEI_SSH_USER }}
+          SSH_HOST: ${{ secrets.AWS_SSH_HOST }}
+          SSH_PORT: ${{ secrets.AWS_SSH_PORT }}
+          SSH_USER: ${{ secrets.AWS_SSH_USER }}
           DEPLOY_ROOT: ${{ env.DEPLOY_ROOT }}
         run: |
           set -euo pipefail
@@ -741,18 +741,18 @@ jobs:
           tar -C . -czf - deployment | ssh -i "${HOME}/.ssh/id_deploy" -p "${SSH_PORT}" "${SSH_USER}@${SSH_HOST}" \
             "mkdir -p '${DEPLOY_ROOT}' && tar -xzf - -C '${DEPLOY_ROOT}'"
 
-      - name: Deploy immutable image to Docker Swarm
+      - name: Deploy immutable image to AWS Docker Swarm host
         shell: bash
         env:
-          SSH_HOST: ${{ secrets.DEI_SSH_HOST }}
-          SSH_PORT: ${{ secrets.DEI_SSH_PORT }}
-          SSH_USER: ${{ secrets.DEI_SSH_USER }}
+          SSH_HOST: ${{ secrets.AWS_SSH_HOST }}
+          SSH_PORT: ${{ secrets.AWS_SSH_PORT }}
+          SSH_USER: ${{ secrets.AWS_SSH_USER }}
           DEPLOY_ROOT: ${{ env.DEPLOY_ROOT }}
           STACK_NAME: ${{ env.STACK_NAME }}
           IMAGE_REF: ${{ steps.image-metadata.outputs.image_ref }}
           DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
-          HEALTHCHECK_URL: ${{ secrets.DEI_HEALTHCHECK_URL }}
+          HEALTHCHECK_URL: ${{ secrets.AWS_HEALTHCHECK_URL }}
           DOPPLER_PROJECT: ${{ secrets.DOPPLER_PROJECT }}
           DOPPLER_CONFIG: ${{ secrets.DOPPLER_CONFIG }}
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN }}
