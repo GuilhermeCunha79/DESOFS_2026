@@ -18,7 +18,7 @@ This matrix links each requirement to:
 | PC-006 | Audit coverage gate in code review/tests/CI |
 | PC-007 | Container image publication and versioning policy (Docker Hub) |
 | PC-008 | Automated GitHub Release creation with artifact linkage |
-| PC-009 | Automated deployment pipeline to DEI cloud with environment gating |
+| PC-009 | Automated deployment pipeline to Terraform-managed AWS infrastructure with environment gating |
 | PC-010 | Container image vulnerability scanning gate before publish/release |
 | PC-011 | Doppler-based secret management and CI/CD secret injection policy |
 

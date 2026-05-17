@@ -218,10 +218,9 @@ Catalog note:
 | ST-127 | P1 | Security/Integration | SQL injection payloads in query, filter, and body inputs are neutralized by parameterized query handling | SR-014 | T-005, T-006 |
 | ST-128 | P2 | CI/Policy | Main workflow publishes versioned Docker image to Docker Hub and records digest | NFR-007 | T-009, T-013 |
 | ST-129 | P2 | CI/Policy | GitHub Release created with version tag and artifact links after successful gates | NFR-008 | T-009 |
-| ST-130 | P2 | CI/Deployment | Automated deployment to DEI cloud uses the versioned image and records outcome | NFR-009 | T-013 |
+| ST-130 | P2 | CI/Deployment | Automated deployment to the Terraform-managed AWS environment uses the versioned image and records outcome | NFR-009 | T-013 |
 | ST-131 | P1 | CI/Security | Container image vulnerability scan blocks publish or release on High/Critical findings | SR-019 | T-009, T-013 |
 | ST-132 | P1 | CI/Security | Doppler secret injection and least-privilege deployment policy validated; no application secrets are stored in source control | SR-020 | T-001, T-002, T-009 |
-
 
 
 

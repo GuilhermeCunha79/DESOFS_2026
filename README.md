@@ -29,6 +29,7 @@ The platform is designed for role-based governance (`ADMIN`, `MANAGER`, `USER`) 
 | Authentication | JWT (Spring Security 6) |
 | Build | Maven |
 | Containerization | Docker / Docker Compose |
+| Infrastructure | Terraform + AWS EC2 (`eu-west-3`) |
 
 ## Architecture – DDD
 
@@ -80,6 +81,7 @@ The application follows **Domain-Driven Design** with four main aggregates:
 │   └── checklists/           # OWASP ASVS Checklist
 ├── .github/workflows/        # DevSecOps pipeline, release, and deployment automation
 ├── deployment/               # Swarm compose file and remote deployment script
+├── infrastructure/terraform/ # AWS infrastructure provisioning and setup guide
 ├── docker-compose.yml        # Local all-in-one Docker development workflow
 ├── docker-compose-local.yml  # Local support services for Maven development
 └── README.md
@@ -130,6 +132,8 @@ docker build --pull -f Dockerfile.prod -t desofs-api:local .
 
 ### Production Deployment Assets
 
+- `infrastructure/terraform/envs/prod` provisions the AWS production host in `eu-west-3`, including networking, Elastic IP, SSH access controls, and an EC2 instance bootstrapped with Docker, Docker Compose, Doppler, and Docker Swarm.
+- `infrastructure/terraform/README.md` explains the exact Terraform apply flow and the post-apply GitHub/Doppler setup you must complete.
 - `deployment/docker-compose.swarm.yml` defines the Docker Swarm stack with:
   - 2 API replicas
   - `start-first` rolling updates with parallelism `1`
@@ -229,7 +233,7 @@ Mandatory security and quality gates are enforced with GitHub Actions:
   - Runs a blocking Trivy image scan and archives the SARIF and text reports.
   - Publishes immutable Docker Hub image tags plus `latest`.
   - Creates or updates a GitHub Release with the version tag and published image digest.
-  - Deploys the immutable image to the DEI Docker Swarm environment over SSH using the repository deployment assets.
+  - Deploys the immutable image to the Terraform-provisioned AWS Docker Swarm host over SSH using the repository deployment assets.
 
 ### Required GitHub Secrets
 
@@ -238,12 +242,12 @@ Mandatory security and quality gates are enforced with GitHub Actions:
 - `GITLEAKS_LICENSE`: Optional Gitleaks license key if your selected configuration requires it.
 - `DOCKERHUB_USERNAME`: Docker Hub account or robot username that owns the target repository.
 - `DOCKERHUB_TOKEN`: Docker Hub access token used for image publication and remote registry login.
-- `DEI_SSH_HOST`: Hostname or IP address of the DEI deployment server.
-- `DEI_SSH_PORT`: SSH port for the deployment server.
-- `DEI_SSH_USER`: Least-privilege SSH user used by the deployment job.
-- `DEI_SSH_PRIVATE_KEY`: Private key matching the deployment user.
-- `DEI_SSH_KNOWN_HOSTS`: Pinned `known_hosts` entry for the deployment server.
-- `DEI_HEALTHCHECK_URL`: URL checked after deployment, typically the public readiness endpoint.
+- `AWS_SSH_HOST`: Elastic IP or DNS name of the Terraform-provisioned AWS deployment host.
+- `AWS_SSH_PORT`: SSH port for the deployment host, typically `22`.
+- `AWS_SSH_USER`: SSH user exposed by the EC2 image, currently `ubuntu`.
+- `AWS_SSH_PRIVATE_KEY`: Private key matching the public key provided to Terraform as `deployment_ssh_public_key`.
+- `AWS_SSH_KNOWN_HOSTS`: Pinned `known_hosts` entry generated after `terraform apply`, for example with `ssh-keyscan -H $(terraform output -raw public_ip)`.
+- `AWS_HEALTHCHECK_URL`: URL checked after deployment, typically `terraform output -raw healthcheck_url`.
 - `DOPPLER_PROJECT`: Doppler project name used for deployment-time secret injection.
 - `DOPPLER_CONFIG`: Doppler config/environment name used for deployment.
 - `DOPPLER_TOKEN`: Doppler service token used by the deployment workflow to render the production stack securely.

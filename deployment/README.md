@@ -7,36 +7,56 @@ This directory contains the production deployment assets used by the main GitHub
 
 ## Target Runtime
 
-- Single DEI cloud server with Docker Engine, Docker Swarm, Docker Compose plugin, Doppler CLI, and `curl` installed.
-- Docker Swarm must already be active on the target host.
+- Single AWS EC2 host in `eu-west-3`, provisioned by `infrastructure/terraform/envs/prod`.
+- Cloud-init installs Docker Engine, Docker Compose plugin, Doppler CLI, and initializes Docker Swarm during instance bootstrap.
 - Doppler must contain the production values required by `deployment/docker-compose.swarm.yml`.
 
-## Initial Server Preparation
+## Provisioning and Host Preparation
 
-1. Verify required tooling:
-
-   ```bash
-   docker --version
-   docker compose version
-   docker info --format '{{.Swarm.LocalNodeState}}'
-   doppler --version
-   curl --version
-   ```
-
-2. Create the deployment root used by the workflow:
+1. Provision the AWS infrastructure first:
 
    ```bash
-   sudo mkdir -p /opt/desofs-api
-   sudo chown "$USER":"$USER" /opt/desofs-api
+   cd infrastructure/terraform/envs/prod
+   cp terraform.tfvars.example terraform.tfvars
+   terraform init
+   terraform plan
+   terraform apply
    ```
 
-3. Confirm the deployment user can run Docker commands.
+2. After `terraform apply`, verify the host bootstrap:
 
-4. Create a Doppler service token with the minimum required access to the production project/config and store it in the GitHub secret `DOPPLER_TOKEN`.
+   ```bash
+   ssh -i ~/.ssh/desofs-prod ubuntu@"$(terraform output -raw public_ip)" docker --version
+   ssh -i ~/.ssh/desofs-prod ubuntu@"$(terraform output -raw public_ip)" docker compose version
+   ssh -i ~/.ssh/desofs-prod ubuntu@"$(terraform output -raw public_ip)" docker info --format '{{.Swarm.LocalNodeState}}'
+   ssh -i ~/.ssh/desofs-prod ubuntu@"$(terraform output -raw public_ip)" doppler --version
+   ssh -i ~/.ssh/desofs-prod ubuntu@"$(terraform output -raw public_ip)" curl --version
+   ```
+
+3. Also verify that the Docker runtime is compatible with this deployment model:
+
+   ```bash
+   ssh -i ~/.ssh/desofs-prod ubuntu@"$(terraform output -raw public_ip)" \
+     "docker info | grep -E 'Storage Driver|Backing Filesystem|Supports d_type|Native Overlay Diff|Docker Root Dir|Security Options|rootless|Rootless|Kernel Version'"
+   ```
+
+   Expected posture:
+
+   - Docker Swarm is active.
+   - Docker is not running in rootless mode.
+   - The host storage backend supports Docker layer extraction without overlay mount permission errors.
+
+4. Confirm the deployment user can run Docker commands:
+
+   ```bash
+   ssh -i ~/.ssh/desofs-prod ubuntu@"$(terraform output -raw public_ip)" docker ps
+   ```
+
+5. Create a Doppler service token with the minimum required access to the production project/config and store it in the GitHub secret `DOPPLER_TOKEN`.
 
 ## Manual Deployment Flow
 
-The CI workflow syncs this directory to the server and then runs:
+The CI workflow syncs this directory to the Terraform-provisioned EC2 host and then runs:
 
 ```bash
 STACK_NAME=desofs \
@@ -44,12 +64,20 @@ DEPLOY_ROOT=/opt/desofs-api \
 APP_IMAGE=docker.io/<dockerhub-username>/desofs-api:<version-tag> \
 DOCKERHUB_USERNAME=<dockerhub-username> \
 DOCKERHUB_TOKEN=<dockerhub-token> \
-HEALTHCHECK_URL=https://<deployment-host>/actuator/health/readiness \
+HEALTHCHECK_URL=http://<aws-elastic-ip>/actuator/health/readiness \
 DOPPLER_PROJECT=<doppler-project> \
 DOPPLER_CONFIG=<doppler-config> \
 DOPPLER_TOKEN=<doppler-service-token> \
 bash /opt/desofs-api/deployment/remote-deploy.sh
 ```
+
+Use the Terraform outputs to populate the matching GitHub secrets:
+
+- `terraform output -raw public_ip` -> `AWS_SSH_HOST`
+- `terraform output -raw ssh_user` -> `AWS_SSH_USER`
+- `22` -> `AWS_SSH_PORT`
+- `terraform output -raw healthcheck_url` -> `AWS_HEALTHCHECK_URL`
+- `ssh-keyscan -H "$(terraform output -raw public_ip)"` -> `AWS_SSH_KNOWN_HOSTS`
 
 ## Why the Deployment Script Renders Then Uses `docker stack deploy`
 
@@ -93,8 +121,13 @@ Optional but supported Doppler-managed overrides include:
 - `APP_PUBLISHED_PORT`
 - `JAVA_TOOL_OPTIONS` (for example, to set memory limits or GC options)
 
+For the default AWS security-group setup, set `APP_PUBLISHED_PORT=80`.
+
 ## Operational Notes
 
 - The API service is constrained to the Swarm manager node because the application currently uses local persistent storage for uploaded documents.
 - The stack still runs two API replicas for zero-downtime updates, but both replicas remain on the same host.
 - If the deployment validation fails, `remote-deploy.sh` triggers `docker service rollback` for the API service.
+- `remote-deploy.sh` now performs a Docker runtime preflight and prints storage-driver diagnostics when image pull or unpack fails.
+- If you see `failed to extract layer` or `failed to mount ... overlay ... permission denied`, the problem is on the target host Docker runtime, not in the GitHub Actions SSH handoff.
+- Rootless Docker is not a valid target for this deployment because Docker documents overlay networks as unsupported in rootless mode, and this stack requires a Swarm overlay network.

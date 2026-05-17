@@ -4,7 +4,7 @@
 
 This document explains the Continuous Integration and Continuous Delivery process implemented for Phase 2, Sprint 1. The process operationalizes the security and delivery controls planned in [Planning.md](Planning.md), especially `NFR-004 Automated build and security gates`, `SDR-001 Secure coding checklist`, and `SDR-007 Mandatory DevSecOps pipeline`.
 
-The implemented process focuses on pre-merge and post-merge assurance. It now uses three GitHub Actions workflows: [Feature Branch CI](../../../../.github/workflows/branch-workflow.yml) for lightweight development-branch feedback, [Pull Request Validation](../../../../.github/workflows/pull-request-workflow.yml) for mandatory merge validation, and [Production DevSecOps Pipeline](../../../../.github/workflows/main-workflow.yml) for production-branch pushes and manual dispatch. The main workflow now completes the protected-branch delivery path end to end: it validates the codebase, builds the production container image from the validated JAR artifact, blocks publication on High/Critical container findings, publishes immutable Docker Hub tags, creates or updates a GitHub Release, and deploys the immutable image to the DEI cloud Docker Swarm environment.
+The implemented process focuses on pre-merge and post-merge assurance. It now uses three GitHub Actions workflows: [Feature Branch CI](../../../../.github/workflows/branch-workflow.yml) for lightweight development-branch feedback, [Pull Request Validation](../../../../.github/workflows/pull-request-workflow.yml) for mandatory merge validation, and [Production DevSecOps Pipeline](../../../../.github/workflows/main-workflow.yml) for production-branch pushes and manual dispatch. The main workflow now completes the protected-branch delivery path end to end: it validates the codebase, builds the production container image from the validated JAR artifact, blocks publication on High/Critical container findings, publishes immutable Docker Hub tags, creates or updates a GitHub Release, and deploys the immutable image to the Terraform-managed AWS Docker Swarm environment.
 
 ## 2. Process Overview
 
@@ -116,7 +116,7 @@ MAVEN_CLI_OPTS: -B -ntp -f backend/pom.xml
 | Container image build and publish | `publish-container-image` | Build the production image from the validated JAR artifact, tag it immutably, and publish it only after container scanning passes. | Published Docker Hub tags, image digest, and metadata artifact. |
 | Container image vulnerability gate | `publish-container-image` | Run Trivy against the release image and block publication on High/Critical findings. | Trivy SARIF and text reports, plus GitHub code scanning upload. |
 | Release orchestration | `github-release` | Create or update a GitHub Release for the immutable build. | GitHub Release with version tag, release notes, and image digest reference. |
-| Production deployment | `deploy-production` | Deploy the immutable image to the DEI Docker Swarm environment and validate readiness. | Deployment job logs, Swarm update status, and post-deploy health-check outcome. |
+| Production deployment | `deploy-production` | Deploy the immutable image to the Terraform-managed AWS Docker Swarm environment and validate readiness. | Deployment job logs, Swarm update status, and post-deploy health-check outcome. |
 
 The final job is named `required-devsecops-gates`. This is the status check that should be configured as mandatory in branch protection. By aggregating all upstream gates, the branch protection rule can depend on one stable required check while still enforcing the full validation chain.
 
@@ -185,9 +185,10 @@ This flow was chosen because it supports the specific requirement from `SR-019`:
 - The `github-release` job creates or updates a release named with the immutable version tag.
 - Release notes record the image reference, immutable digest, workflow run URL, and the fact that the blocking Trivy image gate passed before publication.
 
-#### DEI cloud deployment
+#### Terraform-managed AWS deployment
 
 - The `deploy-production` job runs only after the protected-branch validation, image publication, and GitHub Release stages succeed.
+- Terraform provisions the target EC2 host in `eu-west-3`, including networking, an Elastic IP, IMDSv2 enforcement, a least-privilege security group, and bootstrap installation of Docker, Docker Compose, Doppler, and Swarm.
 - Deployment uses SSH with pinned host trust, a least-privilege deployment user, and a synchronized deployment bundle from the repository.
 - The remote deployment script renders the Swarm compose file with Doppler-managed variables, applies it with `docker stack deploy`, waits for the API service to converge to `2/2` replicas, checks the public readiness endpoint, and triggers `docker service rollback` if readiness validation fails.
 - The Swarm stack uses two API replicas, `start-first` rolling updates, update parallelism `1`, rollback-aware update policy, health checks, restart policies, and resource reservations/limits.
@@ -227,7 +228,7 @@ The implemented CI/CD process directly supports the following Sprint 1 planning 
 | `SDR-010 Documentation and evidence upkeep` | Pipeline evidence and Sprint 1 documentation preserve reviewable proof of implementation. |
 | `NFR-007 Docker image publishing` | Protected-branch automation publishes immutable Docker Hub images and records the image digest. |
 | `NFR-008 GitHub Release creation` | Protected-branch automation creates or updates GitHub Releases for immutable builds. |
-| `NFR-009 DEI cloud deployment` | Protected-branch automation deploys the immutable image to the DEI server through a controlled Swarm rollout. |
+| `NFR-009 AWS deployment` | Protected-branch automation deploys the immutable image to the Terraform-managed AWS host through a controlled Swarm rollout. |
 | `SR-019 Container image security policy` | Trivy blocks image publication on High/Critical findings and archives the scan reports. |
 | `SR-020 Doppler-managed secrets` | Deployment renders the production stack with Doppler-managed variables instead of storing application secrets in the repository. |
 
@@ -239,8 +240,8 @@ The pipeline requires the following repository and branch settings:
 - `NVD_API_KEY` must be configured as a GitHub Actions secret.
 - `GITLEAKS_LICENSE` may be configured if required by the selected Gitleaks action usage.
 - `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` must be configured for immutable image publication.
-- `DEI_SSH_HOST`, `DEI_SSH_PORT`, `DEI_SSH_USER`, `DEI_SSH_PRIVATE_KEY`, and `DEI_SSH_KNOWN_HOSTS` must be configured for remote deployment with pinned host trust.
-- `DEI_HEALTHCHECK_URL` must be configured for post-deployment readiness validation.
+- `AWS_SSH_HOST`, `AWS_SSH_PORT`, `AWS_SSH_USER`, `AWS_SSH_PRIVATE_KEY`, and `AWS_SSH_KNOWN_HOSTS` must be configured for remote deployment with pinned host trust.
+- `AWS_HEALTHCHECK_URL` must be configured for post-deployment readiness validation.
 - `DOPPLER_PROJECT`, `DOPPLER_CONFIG`, and `DOPPLER_TOKEN` must be configured for deployment-time secret injection.
 - Branch protection must require the `required-devsecops-gates` status check before merge.
 - The `production` GitHub environment should be used to scope or protect deployment-time secrets and approvals if the team wants an additional promotion boundary.
@@ -262,4 +263,4 @@ Future iterations should consider network-attached or object-based document stor
 
 ## 11. Conclusion
 
-The implemented CI/CD process converts Sprint 1 security planning into enforceable DevSecOps controls. It provides early branch-level feedback through `Feature Branch CI`, validates code quality, test behavior, dependency risk, secret hygiene, and static security properties before merge through `Pull Request Validation`, and uses `Production DevSecOps Pipeline` to promote validated artifacts into immutable image publication, GitHub Release creation, and controlled DEI cloud deployment. The final required gate still provides a single branch-protection control point while the protected-branch stages preserve the operational evidence needed for auditability, traceability, and rollback-friendly production promotion.
+The implemented CI/CD process converts Sprint 1 security planning into enforceable DevSecOps controls. It provides early branch-level feedback through `Feature Branch CI`, validates code quality, test behavior, dependency risk, secret hygiene, and static security properties before merge through `Pull Request Validation`, and uses `Production DevSecOps Pipeline` to promote validated artifacts into immutable image publication, GitHub Release creation, and controlled Terraform-backed AWS deployment. The final required gate still provides a single branch-protection control point while the protected-branch stages preserve the operational evidence needed for auditability, traceability, and rollback-friendly production promotion.
