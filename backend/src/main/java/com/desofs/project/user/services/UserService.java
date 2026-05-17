@@ -1,6 +1,7 @@
 package com.desofs.project.user.services;
 
 import com.desofs.project.audit.services.IAuditService;
+import com.desofs.project.shared.dtos.PageResponse;
 import com.desofs.project.shared.exceptions.RegistrationException;
 import com.desofs.project.shared.exceptions.UserNotFoundException;
 import com.desofs.project.user.dtos.RegisterRequest;
@@ -10,6 +11,8 @@ import com.desofs.project.user.model.Role;
 import com.desofs.project.user.model.User;
 import com.desofs.project.user.repositories.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -65,6 +68,15 @@ public class UserService implements IUserService {
     @Transactional(readOnly = true)
     public List<UserDto> findAll() {
         return userRepository.findAll().stream().map(userDtoMapper::toDto).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<UserDto> listUsers(Role role, Pageable pageable) {
+        Page<UserDto> users = userRepository.listUsers(role, pageable)
+                .map(userDtoMapper::toDto);
+
+        return PageResponse.from(users);
     }
 
     @Override

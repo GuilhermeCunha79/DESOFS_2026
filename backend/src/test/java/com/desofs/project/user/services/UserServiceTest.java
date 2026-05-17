@@ -1,6 +1,7 @@
 package com.desofs.project.user.services;
 
 import com.desofs.project.audit.services.IAuditService;
+import com.desofs.project.shared.dtos.PageResponse;
 import com.desofs.project.shared.exceptions.RegistrationException;
 import com.desofs.project.shared.exceptions.UserNotFoundException;
 import com.desofs.project.user.dtos.RegisterRequest;
@@ -15,6 +16,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -128,6 +132,49 @@ class UserServiceTest {
 
         assertThat(result).hasSize(1);
         assertThat(result.get(0).getUsername()).isEqualTo("testuser");
+    }
+
+    @Test
+    void listUsers_WhenUsersExist_ReturnsPagedResponse() {
+        Pageable pageable = PageRequest.of(1, 2);
+        UserDto mapped = UserDto.builder()
+                .id(testUserId)
+                .username("testuser")
+                .email("test@example.com")
+                .role("USER")
+                .build();
+
+        when(userRepository.listUsers(eq(Role.USER), same(pageable)))
+                .thenReturn(new PageImpl<>(List.of(testUser), pageable, 5));
+        when(userDtoMapper.toDto(testUser)).thenReturn(mapped);
+
+        PageResponse<UserDto> result = userService.listUsers(Role.USER, pageable);
+
+        assertThat(result.getContent()).containsExactly(mapped);
+        assertThat(result.getPage()).isEqualTo(1);
+        assertThat(result.getSize()).isEqualTo(2);
+        assertThat(result.getTotalElements()).isEqualTo(5);
+        assertThat(result.getTotalPages()).isEqualTo(3);
+        verify(userRepository).listUsers(eq(Role.USER), same(pageable));
+        verify(userDtoMapper).toDto(testUser);
+    }
+
+    @Test
+    void listUsers_WhenNoUsersExist_ReturnsEmptyPagedResponse() {
+        Pageable pageable = PageRequest.of(0, 20);
+
+        when(userRepository.listUsers(isNull(), same(pageable)))
+                .thenReturn(new PageImpl<>(List.of(), pageable, 0));
+
+        PageResponse<UserDto> result = userService.listUsers(null, pageable);
+
+        assertThat(result.getContent()).isEmpty();
+        assertThat(result.getPage()).isZero();
+        assertThat(result.getSize()).isEqualTo(20);
+        assertThat(result.getTotalElements()).isZero();
+        assertThat(result.getTotalPages()).isZero();
+        verify(userRepository).listUsers(isNull(), same(pageable));
+        verifyNoInteractions(userDtoMapper);
     }
 
     @Test

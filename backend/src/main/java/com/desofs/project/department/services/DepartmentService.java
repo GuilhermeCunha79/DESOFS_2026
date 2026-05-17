@@ -10,11 +10,13 @@ import com.desofs.project.shared.exceptions.DepartmentNameAlreadyExistsException
 import com.desofs.project.shared.exceptions.DepartmentNotFoundException;
 import com.desofs.project.shared.exceptions.ManagersNotFoundException;
 import com.desofs.project.shared.exceptions.UserNotFoundException;
+import com.desofs.project.shared.dtos.PageResponse;
 import com.desofs.project.user.model.Role;
 import com.desofs.project.user.model.User;
 import com.desofs.project.user.repositories.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -67,6 +69,14 @@ public class DepartmentService implements IDepartmentService {
     @Transactional(readOnly = true)
     public List<DepartmentDto> listAll() {
         return departmentRepository.findAll().stream().map(this::toDepartmentDto).collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<DepartmentDto> listDepartments(String name, Pageable pageable) {
+        String normalizedName = name == null || name.isBlank() ? null : name.trim();
+        return PageResponse.from(departmentRepository.listDepartments(normalizedName, pageable)
+                .map(this::toDepartmentDto));
     }
 
     @Override

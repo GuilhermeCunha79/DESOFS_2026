@@ -13,10 +13,13 @@ import com.desofs.project.shared.exceptions.DocumentNotFoundException;
 import com.desofs.project.shared.exceptions.EmptyFileException;
 import com.desofs.project.shared.exceptions.UserNotFoundException;
 import com.desofs.project.infrastructure.filesystem.IFileStorageService;
+import com.desofs.project.shared.dtos.PageResponse;
 import com.desofs.project.user.model.Role;
 import com.desofs.project.user.model.User;
 import com.desofs.project.user.repositories.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -124,6 +127,20 @@ public class DocumentService implements IDocumentService {
                 .toList();
 
         return documents.stream().map(documentDtoMapper::toDto).collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<DocumentDto> listDocuments(String username, String filename, UUID departmentId, Pageable pageable) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + username));
+
+        String normalizedFilename = filename == null || filename.isBlank() ? null : filename.trim();
+        Page<DocumentDto> documents = documentRepository.listDocuments(
+                        user.getId(), user.getRole(), normalizedFilename, departmentId, pageable)
+                .map(documentDtoMapper::toDto);
+
+        return PageResponse.from(documents);
     }
 
     @Override

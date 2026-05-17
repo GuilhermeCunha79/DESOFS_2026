@@ -2,12 +2,18 @@ package com.desofs.project.document.controller;
 
 import com.desofs.project.document.dtos.DocumentDto;
 import com.desofs.project.document.services.IDocumentService;
+import com.desofs.project.shared.dtos.PageResponse;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -18,6 +24,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/documents")
 @RequiredArgsConstructor
+@Validated
 public class DocumentController {
 
     private final IDocumentService documentService;
@@ -58,6 +65,20 @@ public class DocumentController {
     @GetMapping
     public ResponseEntity<List<DocumentDto>> listDocuments(@AuthenticationPrincipal UserDetails userDetails) {
         List<DocumentDto> documents = documentService.listDocuments(userDetails.getUsername());
+        return ResponseEntity.ok(documents);
+    }
+
+    @GetMapping("/directory")
+    public ResponseEntity<PageResponse<DocumentDto>> listDocuments(
+            @RequestParam(required = false) String filename,
+            @RequestParam(required = false) UUID departmentId,
+            @RequestParam(defaultValue = "0") @Min(value = 0, message = "page must be greater than or equal to 0") int page,
+            @RequestParam(defaultValue = "20") @Min(value = 1, message = "size must be greater than or equal to 1")
+            @Max(value = 100, message = "size must be less than or equal to 100") int size,
+            @AuthenticationPrincipal UserDetails userDetails) {
+        Pageable pageable = PageRequest.of(page, size);
+        PageResponse<DocumentDto> documents = documentService.listDocuments(
+                userDetails.getUsername(), filename, departmentId, pageable);
         return ResponseEntity.ok(documents);
     }
 

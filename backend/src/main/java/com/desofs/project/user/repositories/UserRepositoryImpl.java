@@ -2,10 +2,15 @@ package com.desofs.project.user.repositories;
 
 import com.desofs.project.user.mapper.UserPersistenceMapper;
 import com.desofs.project.user.dbSchema.UserEntity;
+import com.desofs.project.user.model.Role;
 import com.desofs.project.user.model.User;
+import jakarta.persistence.TypedQuery;
 import lombok.RequiredArgsConstructor;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -82,6 +87,42 @@ public class UserRepositoryImpl implements UserRepository {
                 .stream()
                 .map(persistenceMapper::toDomain)
                 .toList();
+    }
+
+    @Override
+    public Page<User> listUsers(Role role, Pageable pageable) {
+        String jpql = role == null
+                ? "SELECT u FROM UserEntity u ORDER BY u.createdAt DESC, u.username ASC"
+                : "SELECT u FROM UserEntity u WHERE u.role = :role ORDER BY u.createdAt DESC, u.username ASC";
+
+        TypedQuery<UserEntity> query = entityManager.createQuery(jpql, UserEntity.class)
+                .setFirstResult(Math.toIntExact(pageable.getOffset()))
+                .setMaxResults(pageable.getPageSize());
+
+        if (role != null) {
+            query.setParameter("role", role);
+        }
+
+        List<User> content = query.getResultList()
+                .stream()
+                .map(persistenceMapper::toDomain)
+                .toList();
+
+        return new PageImpl<>(content, pageable, countUsers(role));
+    }
+
+    private long countUsers(Role role) {
+        String jpql = role == null
+                ? "SELECT COUNT(u) FROM UserEntity u"
+                : "SELECT COUNT(u) FROM UserEntity u WHERE u.role = :role";
+
+        TypedQuery<Long> query = entityManager.createQuery(jpql, Long.class);
+
+        if (role != null) {
+            query.setParameter("role", role);
+        }
+
+        return query.getSingleResult();
     }
 
     @Override

@@ -20,6 +20,8 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.Set;
 
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.is;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -103,6 +105,92 @@ class DepartmentControllerIT {
                         .header("Authorization", "Bearer " + userToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(department.getId().toString()));
+    }
+
+    @Test
+    void user_CanListDepartmentsWithPagination() throws Exception {
+        departmentRepository.save(Department.builder()
+                .name("Engineering")
+                .description("Engineering Dept")
+                .createdBy(admin.getId())
+                .updatedBy(admin.getId())
+                .managers(Set.of(manager))
+                .build());
+        departmentRepository.save(Department.builder()
+                .name("Operations")
+                .description("Operations Dept")
+                .createdBy(admin.getId())
+                .updatedBy(admin.getId())
+                .managers(Set.of(manager))
+                .build());
+        departmentRepository.save(Department.builder()
+                .name("Compliance")
+                .description("Compliance Dept")
+                .createdBy(admin.getId())
+                .updatedBy(admin.getId())
+                .managers(Set.of(manager))
+                .build());
+
+        String userToken = jwtService.generateToken(toUserDetails(user));
+
+        mockMvc.perform(get("/api/departments/directory")
+                        .param("page", "0")
+                        .param("size", "2")
+                        .header("Authorization", "Bearer " + userToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(2)))
+                .andExpect(jsonPath("$.page", is(0)))
+                .andExpect(jsonPath("$.size", is(2)))
+                .andExpect(jsonPath("$.totalElements", is(3)))
+                .andExpect(jsonPath("$.totalPages", is(2)));
+    }
+
+    @Test
+    void user_CanFilterDepartmentsByName() throws Exception {
+        departmentRepository.save(Department.builder()
+                .name("Finance")
+                .description("Finance Dept")
+                .createdBy(admin.getId())
+                .updatedBy(admin.getId())
+                .managers(Set.of(manager))
+                .build());
+        departmentRepository.save(Department.builder()
+                .name("Operations")
+                .description("Operations Dept")
+                .createdBy(admin.getId())
+                .updatedBy(admin.getId())
+                .managers(Set.of(manager))
+                .build());
+
+        String userToken = jwtService.generateToken(toUserDetails(user));
+
+        mockMvc.perform(get("/api/departments/directory")
+                        .param("name", "fin")
+                        .param("page", "0")
+                        .param("size", "10")
+                        .header("Authorization", "Bearer " + userToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(1)))
+                .andExpect(jsonPath("$.content[0].name", is("Finance")))
+                .andExpect(jsonPath("$.totalElements", is(1)))
+                .andExpect(jsonPath("$.totalPages", is(1)));
+    }
+
+    @Test
+    void user_CannotUseInvalidDepartmentPaginationParameters() throws Exception {
+        String userToken = jwtService.generateToken(toUserDetails(user));
+
+        mockMvc.perform(get("/api/departments/directory")
+                        .param("page", "-1")
+                        .param("size", "20")
+                        .header("Authorization", "Bearer " + userToken))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(get("/api/departments/directory")
+                        .param("page", "0")
+                        .param("size", "101")
+                        .header("Authorization", "Bearer " + userToken))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
