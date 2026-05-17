@@ -152,6 +152,7 @@ public class GlobalExceptionHandler {
         );
 
         problem.setType(URI.create("about:registration-error"));
+        return problem;
     }
 
     @ExceptionHandler({RateLimitExceededException.class, RateLimitException.class})
