@@ -6,7 +6,6 @@ STACK_NAME="${STACK_NAME:-desofs}"
 DEPLOY_ROOT="${DEPLOY_ROOT:-/opt/desofs-api}"
 DEPLOYMENT_DIR="${DEPLOY_ROOT}/deployment"
 STACK_FILE="${DEPLOYMENT_DIR}/docker-compose.swarm.yml"
-RENDERED_STACK_FILE="${DEPLOYMENT_DIR}/docker-compose.rendered.yml"
 APP_SERVICE_NAME="${STACK_NAME}_app"
 HEALTHCHECK_URL="${HEALTHCHECK_URL:-http://127.0.0.1:8080/actuator/health/readiness}"
 DOCKERHUB_USERNAME="${DOCKERHUB_USERNAME:?DOCKERHUB_USERNAME is required}"
@@ -55,7 +54,7 @@ EOF
   fi
 }
 
-render_stack() {
+run_stack_with_doppler() {
   local doppler_cmd=(doppler run)
 
   if [[ -n "${DOPPLER_PROJECT:-}" ]]; then
@@ -65,8 +64,8 @@ render_stack() {
     doppler_cmd+=(--config "${DOPPLER_CONFIG}")
   fi
 
-  doppler_cmd+=(-- docker compose -f "${STACK_FILE}" config)
-  "${doppler_cmd[@]}" > "${RENDERED_STACK_FILE}"
+  doppler_cmd+=(-- docker stack "$@")
+  "${doppler_cmd[@]}"
 }
 
 wait_for_service_convergence() {
@@ -165,10 +164,11 @@ main() {
   echo "${DOCKERHUB_TOKEN}" | docker login --username "${DOCKERHUB_USERNAME}" --password-stdin
 
   export APP_IMAGE
-  render_stack
+  # Validate the stack against the Swarm parser before attempting the rollout.
+  run_stack_with_doppler config --compose-file "${STACK_FILE}" >/dev/null
 
   pull_release_image
-  docker stack deploy --compose-file "${RENDERED_STACK_FILE}" --prune --with-registry-auth "${STACK_NAME}"
+  run_stack_with_doppler deploy --compose-file "${STACK_FILE}" --prune --with-registry-auth "${STACK_NAME}"
 
   if ! wait_for_service_convergence || ! wait_for_healthcheck; then
     rollback_app_service
