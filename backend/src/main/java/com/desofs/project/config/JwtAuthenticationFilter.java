@@ -1,16 +1,14 @@
 package com.desofs.project.config;
 
 import com.desofs.project.user.services.IUserService;
+import com.desofs.project.user.services.ITokenRevocationService;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.Keys;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.lang.NonNull;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -20,21 +18,22 @@ import org.springframework.security.web.authentication.WebAuthenticationDetailsS
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-import javax.crypto.SecretKey;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 
 @Component
 @Slf4j
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final IUserService userService;
+    private final JwtService jwtService;
+    private final ITokenRevocationService tokenRevocationService;
 
-    @Value("${app.jwt.secret}")
-    private String jwtSecret;
-
-    public JwtAuthenticationFilter(@Lazy IUserService userService) {
+    public JwtAuthenticationFilter(@Lazy IUserService userService,
+                                   JwtService jwtService,
+                                   ITokenRevocationService tokenRevocationService) {
         this.userService = userService;
+        this.jwtService = jwtService;
+        this.tokenRevocationService = tokenRevocationService;
     }
 
     @Override
@@ -53,12 +52,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         final String jwt = authHeader.substring(7);
 
         try {
-            SecretKey key = Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
-            Claims claims = Jwts.parser()
-                    .verifyWith(key)
-                    .build()
-                    .parseSignedClaims(jwt)
-                    .getPayload();
+            Claims claims = jwtService.parseToken(jwt);
+
+            String tokenId = claims.getId();
+            if (tokenRevocationService.isRevoked(tokenId)) {
+                log.warn("Rejected revoked JWT token for subject: {}", claims.getSubject());
+                filterChain.doFilter(request, response);
+                return;
+            }
 
             String username = claims.getSubject();
 

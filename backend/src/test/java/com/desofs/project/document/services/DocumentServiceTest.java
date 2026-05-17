@@ -1,7 +1,6 @@
 package com.desofs.project.document.services;
 
 import com.desofs.project.audit.services.IAuditService;
-import com.desofs.project.department.model.Department;
 import com.desofs.project.department.repositories.DepartmentRepository;
 import com.desofs.project.document.dtos.DocumentDto;
 import com.desofs.project.document.mapper.DocumentDtoMapper;
@@ -21,13 +20,10 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.io.IOException;
-import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;

@@ -1,6 +1,8 @@
 package com.desofs.project.shared.controller;
 
 import com.desofs.project.shared.exceptions.*;
+import com.giffing.bucket4j.spring.boot.starter.context.RateLimitException;
+import com.desofs.project.shared.exception.RateLimitExceededException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.security.access.AccessDeniedException;
@@ -150,7 +152,12 @@ public class GlobalExceptionHandler {
         );
 
         problem.setType(URI.create("about:registration-error"));
+    }
 
+    @ExceptionHandler({RateLimitExceededException.class, RateLimitException.class})
+    public ProblemDetail handleRateLimitExceeded(RuntimeException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, "Too many requests");
+        problem.setType(URI.create("about:rate-limit"));
         return problem;
     }
 }

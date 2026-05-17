@@ -11,11 +11,16 @@ This matrix links each requirement to:
 | Planned Control ID | Description |
 |---|---|
 | PC-001 | Anti-automation and rate-limiting controls for public authentication endpoints |
-| PC-002 | Token revocation/session invalidation model |
+| PC-002 | Token revocation/session invalidation model with pluggable storage (Redis default) |
 | PC-003 | Malicious upload/content security controls |
 | PC-004 | Secure privileged-bootstrap policy |
 | PC-005 | Secret lifecycle policy (strength + rotation + non-default enforcement) |
 | PC-006 | Audit coverage gate in code review/tests/CI |
+| PC-007 | Container image publication and versioning policy (Docker Hub) |
+| PC-008 | Automated GitHub Release creation with artifact linkage |
+| PC-009 | Automated deployment pipeline to DEI cloud with environment gating |
+| PC-010 | Container image vulnerability scanning gate before publish/release |
+| PC-011 | Doppler-based secret management and CI/CD secret injection policy |
 
 ## 3. Requirement -> Threat -> Control -> Test -> ASVS
 
@@ -52,8 +57,12 @@ This matrix links each requirement to:
 | TM-029 | SR-012 | T-006, T-009, T-008 | C-015 | ST-121 | V8.2.2, V8.3.3 | Planned |
 | TM-030 | SR-013 | T-003, T-008, T-015, T-014 | C-015 | ST-002, ST-126 | V2.3.2, V2.3.3 | Planned |
 | TM-031 | SR-014 | T-005, T-006 | C-020 | ST-127 | V5.3.4 | Planned |
-| TM-032 | SR-015 | T-011 | PC-001 | ST-115 | V2.1.7 | Planned |
-| TM-033 | SR-016 | T-001, T-019 | PC-002 | ST-117 | V7.4.1 | Planned |
+| TM-032 | SR-015 | T-011 | PC-001 | ST-115 | V2.1.7 | Implemented in Sprint 1 |
+| TM-033 | SR-016 | T-001, T-019 | PC-002 | ST-117 | V7.4.1 | Implemented in Sprint 1 |
 | TM-034 | SR-017 | T-016 | PC-003 | ST-116 | V5.1.1, V5.2.1 | Planned |
 | TM-035 | SR-018 | T-004, T-002 | PC-004 | ST-118 | V6.3.2, V6.4.1 | Planned |
-
+| TM-036 | NFR-007 | T-009, T-013 | PC-007 | ST-128 | V15.1.2, V15.2.1 | Implemented in Sprint 1 |
+| TM-037 | NFR-008 | T-009 | PC-008 | ST-129 | V15.1.1 | Implemented in Sprint 1 |
+| TM-038 | NFR-009 | T-013 | PC-009 | ST-130 | V13.1.1 | Implemented in Sprint 1 |
+| TM-039 | SR-019 | T-009, T-013 | PC-010 | ST-131 | V15.2.1 | Implemented in Sprint 1 |
+| TM-040 | SR-020 | T-001, T-002, T-009 | PC-011 | ST-132 | V13.3.1, V13.3.2 | Implemented in Sprint 1 |

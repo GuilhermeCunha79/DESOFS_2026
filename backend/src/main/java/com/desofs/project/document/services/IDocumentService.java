@@ -10,6 +10,7 @@ import java.util.UUID;
 public interface IDocumentService {
     DocumentDto upload(MultipartFile file, String username, UUID departmentId) throws IOException;
     DocumentDto getDocument(UUID id, String username);
+    byte[] downloadDocument(UUID id, String username) throws IOException;
     List<DocumentDto> listDocuments(String username);
     DocumentDto replaceDocument(UUID id, MultipartFile file, String username) throws IOException;
     void deleteDocument(UUID id, String username) throws IOException;

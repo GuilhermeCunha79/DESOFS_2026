@@ -12,6 +12,7 @@ import com.desofs.project.shared.exceptions.DepartmentNotFoundException;
 import com.desofs.project.shared.exceptions.DocumentNotFoundException;
 import com.desofs.project.shared.exceptions.EmptyFileException;
 import com.desofs.project.shared.exceptions.UserNotFoundException;
+import com.desofs.project.infrastructure.filesystem.IFileStorageService;
 import com.desofs.project.user.model.Role;
 import com.desofs.project.user.model.User;
 import com.desofs.project.user.repositories.UserRepository;
@@ -37,7 +38,7 @@ public class DocumentService implements IDocumentService {
     private final DocumentRepository documentRepository;
     private final UserRepository userRepository;
     private final DepartmentRepository departmentRepository;
-    private final FileStorageService fileStorageService;
+    private final IFileStorageService fileStorageService;
     private final IAuditService auditService;
     private final DocumentDtoMapper documentDtoMapper;
 
@@ -91,6 +92,25 @@ public class DocumentService implements IDocumentService {
         }
 
         return documentDtoMapper.toDto(document);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public byte[] downloadDocument(UUID id, String username) throws IOException {
+        Document document = documentRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Document not found: " + id));
+
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + username));
+
+        if (!canAccessDocument(user, document)) {
+            throw new SecurityException("Access denied");
+        }
+
+        auditService.log("DOWNLOAD", "Document", document.getId().toString(), user.getId(),
+                "Document downloaded: " + document.getFilename());
+
+        return fileStorageService.readFile(document.getFilepath());
     }
 
     @Override

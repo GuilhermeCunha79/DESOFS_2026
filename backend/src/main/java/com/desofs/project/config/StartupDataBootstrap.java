@@ -23,7 +23,7 @@ import java.util.Set;
 import java.util.UUID;
 
 @Component
-@Profile("!test")
+@Profile("!test & !prod")
 @RequiredArgsConstructor
 public class StartupDataBootstrap implements ApplicationRunner {
 
