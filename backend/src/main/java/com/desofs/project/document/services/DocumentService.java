@@ -104,7 +104,7 @@ public class DocumentService implements IDocumentService {
                 .orElseThrow(() -> new IllegalArgumentException("User not found: " + username));
 
         if (!canAccessDocument(user, document)) {
-            throw new SecurityException("Access denied");
+            throw new AccessDeniedException("Access denied");
         }
 
         auditService.log("DOWNLOAD", "Document", document.getId().toString(), user.getId(),
