@@ -6,10 +6,15 @@ import com.desofs.project.department.dtos.DepartmentRequest;
 import com.desofs.project.department.mapper.DepartmentDtoMapper;
 import com.desofs.project.department.model.Department;
 import com.desofs.project.department.repositories.DepartmentRepository;
+import com.desofs.project.shared.exceptions.DepartmentNameAlreadyExistsException;
+import com.desofs.project.shared.exceptions.DepartmentNotFoundException;
+import com.desofs.project.shared.exceptions.ManagersNotFoundException;
+import com.desofs.project.shared.exceptions.UserNotFoundException;
 import com.desofs.project.user.model.Role;
 import com.desofs.project.user.model.User;
 import com.desofs.project.user.repositories.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,10 +39,10 @@ public class DepartmentService implements IDepartmentService {
     public DepartmentDto create(DepartmentRequest request, String username) {
         User currentUser = getUserByUsername(username);
         if (currentUser.getRole() != Role.ADMIN && currentUser.getRole() != Role.MANAGER) {
-            throw new SecurityException("Access denied");
+            throw new AccessDeniedException("Access denied");
         }
         if (departmentRepository.existsByName(request.getName())) {
-            throw new IllegalArgumentException("Department name already exists");
+            throw new DepartmentNameAlreadyExistsException(request.getName());
         }
 
         Set<User> managers = resolveManagers(request.getManagerIds(), currentUser);
@@ -74,7 +79,7 @@ public class DepartmentService implements IDepartmentService {
     @Transactional(readOnly = true)
     public DepartmentDto findByName(String name) {
         Department department = departmentRepository.findByName(name)
-                .orElseThrow(() -> new IllegalArgumentException("Department not found: " + name));
+                .orElseThrow(() -> new DepartmentNotFoundException(name));
         return toDepartmentDto(department);
     }
 
@@ -87,7 +92,7 @@ public class DepartmentService implements IDepartmentService {
         enforceDepartmentManagementPermission(currentUser, department);
 
         if (!department.getName().equals(request.getName()) && departmentRepository.existsByName(request.getName())) {
-            throw new IllegalArgumentException("Department name already exists");
+            throw new DepartmentNameAlreadyExistsException(request.getName());
         }
 
         department.setName(request.getName());
@@ -146,7 +151,7 @@ public class DepartmentService implements IDepartmentService {
             return;
         }
         if (currentUser.getRole() != Role.MANAGER || !isManagerOfDepartment(currentUser, department)) {
-            throw new SecurityException("Access denied");
+            throw new AccessDeniedException("Access denied");
         }
     }
 
@@ -165,19 +170,19 @@ public class DepartmentService implements IDepartmentService {
             Set<UUID> foundIds = found.stream().map(User::getId).collect(Collectors.toSet());
             Set<UUID> missingIds = new HashSet<>(managerIds);
             missingIds.removeAll(foundIds);
-            throw new IllegalArgumentException("Managers not found: " + missingIds);
+            throw new ManagersNotFoundException(missingIds);
         }
 
         for (User user : found) {
             if (user.getRole() != Role.MANAGER && user.getRole() != Role.ADMIN) {
-                throw new IllegalArgumentException("Department managers must have MANAGER or ADMIN role");
+                throw new AccessDeniedException("Access denied");
             }
         }
 
         if (currentUser.getRole() == Role.MANAGER) {
             boolean containsCurrent = found.stream().anyMatch(u -> u.getId().equals(currentUser.getId()));
             if (!containsCurrent) {
-                throw new SecurityException("Managers can only manage their own departments");
+                throw new AccessDeniedException("Access denied");
             }
         }
 
@@ -187,12 +192,12 @@ public class DepartmentService implements IDepartmentService {
 
     private User getUserByUsername(String username) {
         return userRepository.findByUsername(username)
-                .orElseThrow(() -> new IllegalArgumentException("User not found: " + username));
+                .orElseThrow(UserNotFoundException::new);
     }
 
     private Department getDepartmentById(UUID id) {
         return departmentRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Department not found: " + id));
+                .orElseThrow(() -> new DepartmentNotFoundException(id.toString()));
     }
 
     private DepartmentDto toDepartmentDto(Department department) {

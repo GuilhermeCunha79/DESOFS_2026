@@ -1,6 +1,8 @@
 package com.desofs.project.user.services;
 
 import com.desofs.project.audit.services.IAuditService;
+import com.desofs.project.shared.exceptions.RegistrationException;
+import com.desofs.project.shared.exceptions.UserNotFoundException;
 import com.desofs.project.user.dtos.RegisterRequest;
 import com.desofs.project.user.dtos.UserDto;
 import com.desofs.project.user.mapper.UserDtoMapper;
@@ -40,10 +42,10 @@ public class UserService implements IUserService {
     @Transactional
     public UserDto register(RegisterRequest request) {
         if (userRepository.existsByUsername(request.getUsername())) {
-            throw new IllegalArgumentException("Username already exists");
+            throw new RegistrationException();
         }
         if (userRepository.existsByEmail(request.getEmail())) {
-            throw new IllegalArgumentException("Email already exists");
+            throw new RegistrationException();
         }
 
         User user = User.builder()
@@ -69,7 +71,7 @@ public class UserService implements IUserService {
     @Transactional(readOnly = true)
     public UserDto findById(UUID id) {
         User user = userRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("User not found: " + id));
+                .orElseThrow(UserNotFoundException::new);
         return userDtoMapper.toDto(user);
     }
 
@@ -77,14 +79,14 @@ public class UserService implements IUserService {
     @Transactional
     public UserDto update(UUID id, UserDto dto, String currentUsername) {
         User currentUser = userRepository.findByUsername(currentUsername)
-                .orElseThrow(() -> new IllegalArgumentException("User not found: " + currentUsername));
+                .orElseThrow(UserNotFoundException::new);
 
         if (currentUser.getRole() != Role.ADMIN && !currentUser.getId().equals(id)) {
             throw new SecurityException("Access denied: cannot modify another user's profile");
         }
 
         User user = userRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("User not found: " + id));
+                .orElseThrow(UserNotFoundException::new);
 
         if (dto.getEmail() != null && !dto.getEmail().equals(user.getEmail())) {
             if (userRepository.existsByEmail(dto.getEmail())) {

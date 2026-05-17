@@ -1,6 +1,8 @@
 package com.desofs.project.user.services;
 
 import com.desofs.project.audit.services.IAuditService;
+import com.desofs.project.shared.exceptions.RegistrationException;
+import com.desofs.project.shared.exceptions.UserNotFoundException;
 import com.desofs.project.user.dtos.RegisterRequest;
 import com.desofs.project.user.dtos.UserDto;
 import com.desofs.project.user.mapper.UserDtoMapper;
@@ -109,8 +111,7 @@ class UserServiceTest {
         when(userRepository.existsByUsername("testuser")).thenReturn(true);
 
         assertThatThrownBy(() -> userService.register(request))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Username already exists");
+                .isInstanceOf(RegistrationException.class);
     }
 
     @Test
@@ -151,6 +152,6 @@ class UserServiceTest {
         when(userRepository.findById(unknownId)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> userService.findById(unknownId))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(UserNotFoundException.class);
     }
 }
