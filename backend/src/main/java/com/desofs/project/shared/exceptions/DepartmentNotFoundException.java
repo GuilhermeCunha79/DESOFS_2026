@@ -1,7 +1,5 @@
 package com.desofs.project.shared.exceptions;
 
-import java.util.UUID;
-
 public class DepartmentNotFoundException extends RuntimeException {
 
     private final String departmentId;

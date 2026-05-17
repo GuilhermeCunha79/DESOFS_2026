@@ -51,7 +51,7 @@ public class DocumentService implements IDocumentService {
             throw new EmptyFileException();
         }
         User owner = userRepository.findByUsername(username)
-                .orElseThrow(() -> new UserNotFoundException(username));
+                .orElseThrow(UserNotFoundException::new);
 
         Department department = resolveUploadDepartment(owner, departmentId);
 
@@ -84,7 +84,7 @@ public class DocumentService implements IDocumentService {
                 .orElseThrow(() -> new DocumentNotFoundException(id));
 
         User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new UserNotFoundException(username));
+                .orElseThrow(UserNotFoundException::new);
 
         if (!canAccessDocument(user, document)) {
             throw new AccessDeniedException("Access denied");
@@ -97,7 +97,7 @@ public class DocumentService implements IDocumentService {
     @Transactional(readOnly = true)
     public List<DocumentDto> listDocuments(String username) {
         User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new UserNotFoundException(username));
+                .orElseThrow(UserNotFoundException::new);
 
         List<Document> documents = documentRepository.findAll().stream()
                 .filter(document -> canAccessDocument(user, document))
@@ -117,7 +117,7 @@ public class DocumentService implements IDocumentService {
                 .orElseThrow(() -> new DocumentNotFoundException(id));
 
         User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new UserNotFoundException(username));
+                .orElseThrow(UserNotFoundException::new);
 
         if (!canReplaceDocument(user, document)) {
             throw new AccessDeniedException("Access denied");
@@ -153,7 +153,7 @@ public class DocumentService implements IDocumentService {
                 .orElseThrow(() -> new DocumentNotFoundException(id));
 
         User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new UserNotFoundException(username));
+                .orElseThrow(UserNotFoundException::new);
 
         if (!canDeleteDocument(user, document)) {
             throw new AccessDeniedException("Access denied");

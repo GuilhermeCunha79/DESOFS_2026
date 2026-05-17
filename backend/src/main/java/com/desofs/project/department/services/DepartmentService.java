@@ -192,7 +192,7 @@ public class DepartmentService implements IDepartmentService {
 
     private User getUserByUsername(String username) {
         return userRepository.findByUsername(username)
-                .orElseThrow(() -> new UserNotFoundException(username));
+                .orElseThrow(UserNotFoundException::new);
     }
 
     private Department getDepartmentById(UUID id) {

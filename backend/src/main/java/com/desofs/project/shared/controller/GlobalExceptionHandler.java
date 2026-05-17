@@ -88,8 +88,6 @@ public class GlobalExceptionHandler {
         );
 
         problem.setType(URI.create("about:user-not-found"));
-        problem.setProperty("username", ex.getUsername());
-
         return problem;
     }
 
@@ -140,6 +138,18 @@ public class GlobalExceptionHandler {
         );
 
         problem.setType(URI.create("about:invalid-file-path"));
+
+        return problem;
+    }
+
+    @ExceptionHandler(RegistrationException.class)
+    public ProblemDetail handleRegistrationException(RegistrationException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.BAD_REQUEST,
+                ex.getMessage()
+        );
+
+        problem.setType(URI.create("about:registration-error"));
 
         return problem;
     }
