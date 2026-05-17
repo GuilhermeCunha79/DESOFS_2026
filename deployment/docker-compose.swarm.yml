@@ -28,10 +28,10 @@ services:
         window: 60s
       resources:
         limits:
-          cpus: "1.00"
+          cpus: 1
           memory: 768M
         reservations:
-          cpus: "0.25"
+          cpus: 0.25
           memory: 256M
 
   redis-rate-limit:
@@ -73,10 +73,10 @@ services:
         window: 60s
       resources:
         limits:
-          cpus: "0.50"
+          cpus: 0.5
           memory: 256M
         reservations:
-          cpus: "0.10"
+          cpus: 0.1
           memory: 64M
 
   redis-token-revocation:
@@ -118,10 +118,10 @@ services:
         window: 60s
       resources:
         limits:
-          cpus: "0.50"
+          cpus: 0.5
           memory: 256M
         reservations:
-          cpus: "0.10"
+          cpus: 0.1
           memory: 64M
 
   app:
@@ -201,10 +201,10 @@ services:
         monitor: 60s
       resources:
         limits:
-          cpus: "1.50"
+          cpus: 1.5
           memory: 1024M
         reservations:
-          cpus: "0.25"
+          cpus: 0.25
           memory: 256M
 
 networks:
