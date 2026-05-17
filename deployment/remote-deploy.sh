@@ -22,6 +22,39 @@ require_command() {
   fi
 }
 
+print_docker_runtime_diagnostics() {
+  local info_output
+  info_output="$(docker info 2>/dev/null || true)"
+
+  if [[ -z "${info_output}" ]]; then
+    echo "Unable to collect docker info diagnostics." >&2
+    return 0
+  fi
+
+  echo "Docker runtime diagnostics:" >&2
+  printf '%s\n' "${info_output}" | grep -E 'Storage Driver|Backing Filesystem|Supports d_type|Native Overlay Diff|Docker Root Dir|Security Options|rootless|Rootless|Cgroup Version|Kernel Version' >&2 || true
+}
+
+validate_docker_runtime() {
+  local info_output
+  info_output="$(docker info 2>/dev/null || true)"
+
+  if [[ -z "${info_output}" ]]; then
+    echo "Unable to query docker info on the target host." >&2
+    return 1
+  fi
+
+  if printf '%s\n' "${info_output}" | grep -qi 'rootless'; then
+    cat >&2 <<'EOF'
+Rootless Docker was detected on the target host.
+This deployment uses Docker Swarm with an overlay network, and Docker documents overlay networks as unsupported in rootless mode.
+Use a rootful Docker Engine for this Swarm deployment target.
+EOF
+    print_docker_runtime_diagnostics
+    return 1
+  fi
+}
+
 render_stack() {
   local doppler_cmd=(doppler run)
 
@@ -83,6 +116,34 @@ rollback_app_service() {
   fi
 }
 
+pull_release_image() {
+  local pull_output
+
+  if ! pull_output="$(docker pull "${APP_IMAGE}" 2>&1)"; then
+    printf '%s\n' "${pull_output}" >&2
+
+    if grep -Eqi 'failed to (extract layer|mount).*(overlay|overlayfs)|permission denied' <<< "${pull_output}"; then
+      cat >&2 <<'EOF'
+Docker failed while unpacking image layers into the local image store.
+This is typically a host Docker storage-driver or host-kernel issue, not an application image issue.
+
+Check on the target server:
+  - docker info | grep -E 'Storage Driver|Backing Filesystem|Supports d_type|Native Overlay Diff|Docker Root Dir|Security Options|rootless|Kernel Version'
+  - whether the host is running inside an unprivileged VM/container where overlay mounts are denied
+  - whether the Docker data root backing filesystem satisfies overlay support requirements
+  - whether the host needs a different supported storage backend
+
+If the host is using rootless Docker, switch this Swarm target to a rootful Docker Engine.
+EOF
+      print_docker_runtime_diagnostics
+    fi
+
+    return 1
+  fi
+
+  printf '%s\n' "${pull_output}"
+}
+
 main() {
   require_command docker
   require_command doppler
@@ -97,6 +158,8 @@ main() {
     fi
   fi
 
+  validate_docker_runtime
+
   mkdir -p "${DEPLOY_ROOT}"
 
   echo "${DOCKERHUB_TOKEN}" | docker login --username "${DOCKERHUB_USERNAME}" --password-stdin
@@ -104,7 +167,7 @@ main() {
   export APP_IMAGE
   render_stack
 
-  docker pull "${APP_IMAGE}"
+  pull_release_image
   docker stack deploy --compose-file "${RENDERED_STACK_FILE}" --prune --with-registry-auth "${STACK_NAME}"
 
   if ! wait_for_service_convergence || ! wait_for_healthcheck; then

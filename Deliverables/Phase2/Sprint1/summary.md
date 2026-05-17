@@ -6,7 +6,7 @@ Phase 2 Sprint 1 moves the project from the Phase 1 SSDLC planning baseline into
 
 The primary source for Sprint 1 scope, status, workstreams, and dependencies is [Planning.md](Planning.md). This summary is intentionally organized at sprint level so it can reference implementation evidence from all workstreams as it becomes available, rather than describing only one contributor's work.
 
-The CI/CD and DevSecOps process is documented separately in [CI/CD Process and DevSecOps Pipeline](ci-cd-process.md). That document explains the branch-level CI workflow, the mandatory pull request pipeline, and the protected-branch promotion path that now enforces automated build, test, static analysis, dependency analysis, secret scanning, container image scanning, immutable image publication, GitHub Release creation, and DEI cloud deployment.
+The CI/CD and DevSecOps process is documented separately in [CI/CD Process and DevSecOps Pipeline](ci-cd-process.md). That document explains the branch-level CI workflow, the mandatory pull request pipeline, and the protected-branch promotion path that now enforces automated build, test, static analysis, dependency analysis, secret scanning, container image scanning, immutable image publication, GitHub Release creation, and Terraform-backed AWS deployment.
 
 ### Phase 2 Sprint 1 Activities Summary
 
@@ -52,6 +52,8 @@ The delivery is prepared to cover the following Sprint 1 outputs:
 - `SDR-007/SDR-007-mandatory-devsecops-pipeline.md`
 - `SDR-009/sdr-009-security-peer-review-setup-guide.md`
 - `SDR-010/sdr-010-documentation-guidelines.md`
+- `../../../../infrastructure/terraform/README.md`
+- `../../../../infrastructure/terraform/envs/prod/.terraform.lock.hcl`
 - `summary.md` (this file)
 
 Additional implementation evidence documents should be added to this section as other workstreams complete or document their assigned work.
@@ -61,7 +63,7 @@ Additional implementation evidence documents should be added to this section as 
 | Evidence area | Related planning items | Current artifact |
 |---|---|---|
 | Sprint planning and workstreams | All `FR`, `NFR`, `SR`, and `SDR` items | [Planning.md](Planning.md) |
-| CI/CD and DevSecOps process | `NFR-004`, `NFR-007`, `NFR-008`, `NFR-009`, `SR-019`, `SR-020`, `SDR-001`, `SDR-004`, `SDR-005`, `SDR-006`, `SDR-007`, `SDR-010` | [ci-cd-process.md](ci-cd-process.md), [SDR-007 documentation](SDR-007/SDR-007-mandatory-devsecops-pipeline.md), [deployment README](../../../../deployment/README.md) |
+| CI/CD and DevSecOps process | `NFR-004`, `NFR-007`, `NFR-008`, `NFR-009`, `SR-019`, `SR-020`, `SDR-001`, `SDR-004`, `SDR-005`, `SDR-006`, `SDR-007`, `SDR-010` | [ci-cd-process.md](ci-cd-process.md), [SDR-007 documentation](SDR-007/SDR-007-mandatory-devsecops-pipeline.md), [deployment README](../../../../deployment/README.md), [Terraform setup guide](../../../../infrastructure/terraform/README.md) |
 | Secure coding checklist and pull request template | `SDR-001`, `SDR-002`, `SDR-003`, `SDR-009`, `SDR-010` | [SDR-001 documentation](SDR-001/SDR-001-secure-coding-checklist.md), `.github/PULL_REQUEST_TEMPLATE.md` |
 | Third-party review discipline | `SDR-003`, `SDR-006` | [SDR-003 documentation](SDR-003/sdr-003-review-discipline-setup-guide.md) |
 | Security-focused peer review | `SDR-009` | [SDR-009 documentation](SDR-009/sdr-009-security-peer-review-setup-guide.md) |
@@ -83,7 +85,7 @@ The following evidence is currently consolidated in this summary to avoid mainta
 - `NFR-004 Automated build and security gates` and `SDR-007 Mandatory DevSecOps pipeline`: implemented through `.github/workflows/branch-workflow.yml`, `.github/workflows/pull-request-workflow.yml`, and `.github/workflows/main-workflow.yml`.
 - `NFR-007 Docker image publication`: implemented through the `publish-container-image` job in `.github/workflows/main-workflow.yml`, which builds the production runtime image from the validated JAR artifact, applies immutable version tagging, and records the published digest.
 - `NFR-008 GitHub Release creation`: implemented through the `github-release` job in `.github/workflows/main-workflow.yml`, which creates or updates a release named with the immutable version tag and records the published image reference and digest.
-- `NFR-009 DEI cloud deployment`: implemented through the `deploy-production` job in `.github/workflows/main-workflow.yml` together with `deployment/docker-compose.swarm.yml` and `deployment/remote-deploy.sh`.
+- `NFR-009 AWS deployment`: implemented through the `deploy-production` job in `.github/workflows/main-workflow.yml`, the Terraform environment in `infrastructure/terraform/envs/prod`, and the Swarm deployment assets in `deployment/`.
 - `SDR-001 Secure coding checklist`: implemented through `.github/PULL_REQUEST_TEMPLATE.md` and the `secure-coding-checklist` job inside `.github/workflows/pull-request-workflow.yml`. The pull request template also records change purpose, change type, security impact, ASVS consultation, dependency review, and validation evidence.
 - `SR-019 Container image security policy`: implemented through the blocking Trivy image scan in `publish-container-image`, with archived SARIF and text reports.
 - `SR-020 Doppler-managed secrets`: implemented through deployment-time rendering of the production Swarm compose file with Doppler-managed variables and without storing application secrets in source control.
@@ -99,7 +101,7 @@ Recorded local validation:
 Required repository settings:
 
 - Configure GitHub Actions secrets: `SONAR_TOKEN`, `NVD_API_KEY`, and any Gitleaks license/secret required by the selected Gitleaks action configuration.
-- Configure GitHub Actions secrets for the protected-branch promotion path: `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, `DEI_SSH_HOST`, `DEI_SSH_PORT`, `DEI_SSH_USER`, `DEI_SSH_PRIVATE_KEY`, `DEI_SSH_KNOWN_HOSTS`, `DEI_HEALTHCHECK_URL`, `DOPPLER_PROJECT`, `DOPPLER_CONFIG`, and `DOPPLER_TOKEN`.
+- Configure GitHub Actions secrets for the protected-branch promotion path: `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, `AWS_SSH_HOST`, `AWS_SSH_PORT`, `AWS_SSH_USER`, `AWS_SSH_PRIVATE_KEY`, `AWS_SSH_KNOWN_HOSTS`, `AWS_HEALTHCHECK_URL`, `DOPPLER_PROJECT`, `DOPPLER_CONFIG`, and `DOPPLER_TOKEN`.
 - Configure branch protection to require `Required DevSecOps gates` before merge.
 - Protect the `production` GitHub environment if manual approval or tighter secret scoping is desired.
 

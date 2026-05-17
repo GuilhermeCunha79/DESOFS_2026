@@ -27,7 +27,7 @@ ASVS note: the scoped ASVS items from Phase 1 remain the validation baseline for
 | NFR-006 | Minimal response disclosure | Return only the data required for API use and avoid leaking internal implementation details. | High | Done   | André Reis (1191256) | SR-009 |
 | NFR-007 | Docker image publishing | The main workflow shall publish a Docker image to Docker Hub using versioned tags. | Medium | Done   | André Reis (1191256) | NFR-004 |
 | NFR-008 | GitHub Release creation | The main workflow shall create a GitHub Release for each versioned build. | Medium | Done   | André Reis (1191256) | NFR-004 |
-| NFR-009 | DEI cloud deployment | The main workflow shall deploy the application to the DEI cloud environment. | Low | Done   | André Reis (1191256) | NFR-004 |
+| NFR-009 | AWS deployment | The main workflow shall deploy the application to the Terraform-managed AWS production environment. | Low | Done   | André Reis (1191256) | NFR-004 |
 | SR-001 | Secure password storage | Store passwords only as adaptive one-way hashes. | High | Done   | André Reis (1191256) | FR-001 |
 | SR-002 | Strong secret configuration | Reject weak cryptographic secret configuration and enforce minimum secret strength. | High | Done   | André Reis (1191256) | FR-002 |
 | SR-003 | Token expiration enforcement | Issue tokens with bounded validity and reject expired tokens. | High | Done   | André Reis (1191256) | FR-002 |

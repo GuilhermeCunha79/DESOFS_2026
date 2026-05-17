@@ -36,7 +36,7 @@ Design scope:
 | NFR-006 | API responses shall minimize sensitive/internal data exposure. | Internal storage paths and implementation details are not returned in public DTOs. | Reducing response detail limits reconnaissance value and sensitive information leakage. |
 | NFR-007 | The main workflow shall publish a Docker image to Docker Hub using versioned tags. | On pushes to `main`, the pipeline builds and pushes the image with an immutable version tag (e.g., `vX.Y.Z`) and updates a `latest` tag; the image digest is recorded. | Versioned image publication enables traceable releases and reproducible deployments. |
 | NFR-008 | The main workflow shall create a GitHub Release for each versioned build. | After all gates pass, the workflow creates or updates a GitHub Release with the version tag, release notes, and the published image digest/link. | Releases provide an auditable trail and make rollbacks safer and faster. |
-| NFR-009 | The main workflow shall deploy the application to the DEI cloud environment. | After security gates pass, the workflow deploys the versioned image to the DEI cloud with environment-specific configuration and records the deployment outcome. | Automated deployment ensures consistent promotion to the required environment. |
+| NFR-009 | The main workflow shall deploy the application to a Terraform-managed AWS production environment. | After security gates pass, the workflow deploys the versioned image to the AWS host provisioned in `eu-west-3`, applies environment-specific configuration, and records the deployment outcome. | Automated deployment ensures consistent promotion to the required environment. |
 
 ## 4. Security Requirements (SR)
 
