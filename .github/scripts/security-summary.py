@@ -160,6 +160,73 @@ def parse_spotbugs(report_path):
     }
 
 
+def iter_zap_alerts(payload):
+    for site in payload.get("site", []):
+        for alert in site.get("alerts", []):
+            yield alert
+
+    for alert in payload.get("alerts", []):
+        yield alert
+
+
+def zap_risk_code(alert):
+    raw_code = alert.get("riskcode") or alert.get("riskCode")
+    if raw_code is not None:
+        return str(raw_code)
+
+    risk = (alert.get("riskdesc") or alert.get("risk") or "").strip().lower()
+    if risk.startswith("critical"):
+        return "4"
+    if risk.startswith("high"):
+        return "3"
+    if risk.startswith("medium"):
+        return "2"
+    if risk.startswith("low"):
+        return "1"
+    return "0"
+
+
+def parse_zap(report_path):
+    if report_path is None or not report_path.exists():
+        return None
+    try:
+        import json
+
+        payload = json.loads(report_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+
+    counts = {
+        "CRITICAL": 0,
+        "HIGH": 0,
+        "MEDIUM": 0,
+        "LOW": 0,
+        "INFORMATIONAL": 0,
+        "UNKNOWN": 0,
+    }
+
+    for alert in iter_zap_alerts(payload):
+        code = zap_risk_code(alert)
+        if code == "4":
+            level = "CRITICAL"
+        elif code == "3":
+            level = "HIGH"
+        elif code == "2":
+            level = "MEDIUM"
+        elif code == "1":
+            level = "LOW"
+        elif code == "0":
+            level = "INFORMATIONAL"
+        else:
+            level = "UNKNOWN"
+
+        instances = alert.get("instances")
+        count = max(1, len(instances)) if isinstance(instances, list) else 1
+        counts[level] += count
+
+    return counts
+
+
 def format_number(value):
     if value is None:
         return "n/a"
@@ -180,9 +247,11 @@ def write_summary(text):
 def main():
     sca_report = find_first("security-reports/sca", "dependency-check-report*.xml")
     sast_report = find_first("security-reports/sast", "spotbugs*.xml")
+    dast_report = find_first("security-reports/dast", "zap-api-scan.json")
 
     sca = parse_dependency_check(sca_report)
     sast = parse_spotbugs(sast_report)
+    dast = parse_zap(dast_report)
 
     lines = ["## Security Summary\n\n"]
 
@@ -231,6 +300,19 @@ def main():
         if sast["top_categories"]:
             categories = ", ".join(f"{name} ({count})" for name, count in sast["top_categories"])
             lines.append(f"\nTop categories: {categories}\n")
+
+    lines.append("\n### DAST (OWASP ZAP)\n\n")
+    if dast is None:
+        lines.append("DAST report not found or invalid.\n")
+    else:
+        lines.append("| Risk | Count |\n")
+        lines.append("| --- | --- |\n")
+        lines.append(f"| Critical | {dast['CRITICAL']} |\n")
+        lines.append(f"| High | {dast['HIGH']} |\n")
+        lines.append(f"| Medium | {dast['MEDIUM']} |\n")
+        lines.append(f"| Low | {dast['LOW']} |\n")
+        lines.append(f"| Informational | {dast['INFORMATIONAL']} |\n")
+        lines.append(f"| Unknown | {dast['UNKNOWN']} |\n")
 
     write_summary("".join(lines))
 

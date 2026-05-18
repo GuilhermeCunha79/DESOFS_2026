@@ -6,7 +6,7 @@ Phase 2 Sprint 1 moves the project from the Phase 1 SSDLC planning baseline into
 
 The primary source for Sprint 1 scope, status, workstreams, and dependencies is [Planning.md](Planning.md). This summary is intentionally organized at sprint level so it can reference implementation evidence from all workstreams as it becomes available, rather than describing only one contributor's work.
 
-The CI/CD and DevSecOps process is documented separately in [CI/CD Process and DevSecOps Pipeline](ci-cd-process.md). That document explains the branch-level CI workflow, the mandatory pull request pipeline, and the protected-branch promotion path that now enforces automated build, test, static analysis, dependency analysis, secret scanning, container image scanning, immutable image publication, GitHub Release creation, and Terraform-backed AWS deployment.
+The CI/CD and DevSecOps process is documented separately in [CI/CD Process and DevSecOps Pipeline](ci-cd-process.md). That document explains the branch-level CI workflow, the mandatory pull request pipeline, and the protected-branch promotion path that now enforces automated build, test, static analysis, dependency analysis, secret scanning, DAST, container image scanning, immutable image publication, GitHub Release creation, and Terraform-backed AWS deployment.
 
 ### Phase 2 Sprint 1 Activities Summary
 
@@ -17,7 +17,7 @@ Sprint 1 work is organized around the following themes derived from [Planning.md
 - Department governance and auditability: department management, membership flows, immutable audit trail generation, audit completeness, non-predictable identifiers, and uniqueness constraints.
 - Document handling and storage security: upload metadata, document lifecycle maintenance, catalog and retrieval work, path traversal protection, safe filename handling, upload limits, and malicious upload protections.
 - Platform bootstrap and runtime posture: controlled initial platform bootstrap, least-privilege runtime execution, injection-safe data access, and secure bootstrap policy.
-- DevSecOps and delivery governance: secure coding checklist, ASVS consultation, secret leak prevention, static analysis, dependency risk control, mandatory CI/CD gates, container image release controls, Doppler-managed deployment, peer review, and documentation upkeep.
+- DevSecOps and delivery governance: secure coding checklist, ASVS consultation, secret leak prevention, static analysis, dependency risk control, DAST, mandatory CI/CD gates, container image release controls, Doppler-managed deployment, peer review, and documentation upkeep.
 
 This structure allows future evidence files from other workstreams to be added without changing the purpose of the summary. Each evidence artifact should map back to one or more `FR`, `NFR`, `SR`, or `SDR` identifiers from the planning table.
 
@@ -52,18 +52,31 @@ The delivery is prepared to cover the following Sprint 1 outputs:
 - `SDR-007/SDR-007-mandatory-devsecops-pipeline.md`
 - `SDR-009/sdr-009-security-peer-review-setup-guide.md`
 - `SDR-010/sdr-010-documentation-guidelines.md`
+- `../../../.github/dast/openapi.yml`
+- `../../../.github/dast/docker-compose.dast.yml`
+- `diagrams/physicalView.svg`
+- `diagrams/physicalView.vpp`
+- `diagrams/logicalView.svg`
+- `diagrams/logicalView.vpp`
 - `../../../../infrastructure/terraform/README.md`
 - `../../../../infrastructure/terraform/envs/prod/.terraform.lock.hcl`
 - `summary.md` (this file)
 
 Additional implementation evidence documents should be added to this section as other workstreams complete or document their assigned work.
 
+### Physical View Diagram
+
+![AWS runtime physical deployment view](diagrams/physicalView.svg)
+
 ## 4. Sprint 1 Evidence Register
 
 | Evidence area | Related planning items | Current artifact |
 |---|---|---|
 | Sprint planning and workstreams | All `FR`, `NFR`, `SR`, and `SDR` items | [Planning.md](Planning.md) |
-| CI/CD and DevSecOps process | `NFR-004`, `NFR-007`, `NFR-008`, `NFR-009`, `SR-019`, `SR-020`, `SDR-001`, `SDR-004`, `SDR-005`, `SDR-006`, `SDR-007`, `SDR-010` | [ci-cd-process.md](ci-cd-process.md), [SDR-007 documentation](SDR-007/SDR-007-mandatory-devsecops-pipeline.md), [deployment README](../../../../deployment/README.md), [Terraform setup guide](../../../../infrastructure/terraform/README.md) |
+| CI/CD and DevSecOps process | `NFR-004`, `NFR-007`, `NFR-008`, `NFR-009`, `SR-019`, `SR-020`, `SDR-001`, `SDR-004`, `SDR-005`, `SDR-006`, `SDR-007`, `SDR-008`, `SDR-010` | [ci-cd-process.md](ci-cd-process.md), [SDR-007 documentation](SDR-007/SDR-007-mandatory-devsecops-pipeline.md), [deployment README](../../../../deployment/README.md), [Terraform setup guide](../../../../infrastructure/terraform/README.md) |
+| Runtime DAST evidence | `SDR-008`, `SR-004`, `SR-005`, `SR-008`, `SR-009` | [ZAP OpenAPI scan definition](../../../.github/dast/openapi.yml), [DAST Docker Compose override](../../../.github/dast/docker-compose.dast.yml), `dast-zap-baseline` workflow reports |
+| AWS runtime physical view | `NFR-005`, `NFR-009`, `SR-020` | [Physical deployment diagram](diagrams/physicalView.svg), [Visual Paradigm source](diagrams/physicalView.vpp) |
+| Logical application view | Core `FR` items, `SR-005`, `SR-010` | [Logical view diagram](diagrams/logicalView.svg), [Visual Paradigm source](diagrams/logicalView.vpp) |
 | Secure coding checklist and pull request template | `SDR-001`, `SDR-002`, `SDR-003`, `SDR-009`, `SDR-010` | [SDR-001 documentation](SDR-001/SDR-001-secure-coding-checklist.md), `.github/PULL_REQUEST_TEMPLATE.md` |
 | Third-party review discipline | `SDR-003`, `SDR-006` | [SDR-003 documentation](SDR-003/sdr-003-review-discipline-setup-guide.md) |
 | Security-focused peer review | `SDR-009` | [SDR-009 documentation](SDR-009/sdr-009-security-peer-review-setup-guide.md) |
@@ -73,7 +86,7 @@ Additional implementation evidence documents should be added to this section as 
 | User profile, administration, and authorization evidence | `FR-003`, `FR-004`, `FR-005`, `SR-005`, `SR-008`, `SR-011` | To be added when available |
 | Document upload, catalog, lifecycle, and storage security evidence | `FR-007`, `FR-008`, `FR-009`, `NFR-002`, `SR-006`, `SR-007`, `SR-009`, `SR-017` | To be added when available |
 | Bootstrap, runtime, and persistence security evidence | `FR-011`, `NFR-005`, `SR-014`, `SR-018` | To be added when available |
-| ASVS consultation and security test expansion evidence | `SDR-002`, `SDR-008` | To be added when available |
+| ASVS consultation and security test expansion evidence | `SDR-002`, `SDR-008` | DAST evidence is implemented through the `dast-zap-baseline` workflow job; ASVS consultation evidence remains in PR documentation |
 
 ## 5. Current Consolidated Evidence
 
@@ -85,8 +98,9 @@ The following evidence is currently consolidated in this summary to avoid mainta
 - `NFR-004 Automated build and security gates` and `SDR-007 Mandatory DevSecOps pipeline`: implemented through `.github/workflows/branch-workflow.yml`, `.github/workflows/pull-request-workflow.yml`, and `.github/workflows/main-workflow.yml`.
 - `NFR-007 Docker image publication`: implemented through the `publish-container-image` job in `.github/workflows/main-workflow.yml`, which builds the production runtime image from the validated JAR artifact, applies immutable version tagging, and records the published digest.
 - `NFR-008 GitHub Release creation`: implemented through the `github-release` job in `.github/workflows/main-workflow.yml`, which creates or updates a release named with the immutable version tag and records the published image reference and digest.
-- `NFR-009 AWS deployment`: implemented through the `deploy-production` job in `.github/workflows/main-workflow.yml`, the Terraform environment in `infrastructure/terraform/envs/prod`, and the Swarm deployment assets in `deployment/`.
+- `NFR-009 AWS deployment`: implemented through the `deploy-production` job in `.github/workflows/main-workflow.yml`, the Terraform environment in `infrastructure/terraform/envs/prod`, and the Swarm deployment assets in `deployment/`. The AWS runtime topology is documented in the [physical deployment diagram](diagrams/physicalView.svg), with the editable Visual Paradigm source in [physicalView.vpp](diagrams/physicalView.vpp).
 - `SDR-001 Secure coding checklist`: implemented through `.github/PULL_REQUEST_TEMPLATE.md` and the `secure-coding-checklist` job inside `.github/workflows/pull-request-workflow.yml`. The pull request template also records change purpose, change type, security impact, ASVS consultation, dependency review, and validation evidence.
+- `SDR-008 Security test expansion`: implemented in CI through the `dast-zap-baseline` job in the pull request and protected-branch workflows. The job starts the API with Docker Compose, authenticates with a seeded admin user, runs OWASP ZAP against the OpenAPI endpoint definition, archives JSON/HTML/Markdown/XML reports, and blocks High/Critical runtime findings.
 - `SR-019 Container image security policy`: implemented through the blocking Trivy image scan in `publish-container-image`, with archived SARIF and text reports.
 - `SR-020 Doppler-managed secrets`: implemented through deployment-time rendering of the production Swarm compose file with Doppler-managed variables and without storing application secrets in source control.
 - `SR-012 Non-predictable identifiers`: implemented through UUID identifiers in entities and migrations.
@@ -113,7 +127,7 @@ The sprint is not limited to CI/CD. CI/CD is one delivery-governance theme insid
 2. Security implementation for authentication, authorization, input validation, file handling, auditability, rate limiting, token lifecycle, and secure bootstrap behavior.
 3. Non-functional controls for stateless behavior, schema evolution, upload limits, least-privilege execution, minimal disclosure, and automated quality gates.
 4. Secure development controls for checklist-driven implementation, ASVS consultation, peer review, dependency review, secret prevention, security testing, and documentation evidence.
-5. CI/CD controls for branch feedback, mandatory pull request gates, branch protection, build/test evidence, static analysis, dependency scanning, secret scanning, container image publication, release management, and controlled production deployment.
+5. CI/CD controls for branch feedback, mandatory pull request gates, branch protection, build/test evidence, static analysis, dependency scanning, secret scanning, DAST, container image publication, release management, and controlled production deployment.
 
 ## 7. Sprint 1 Handoff Priorities
 

@@ -4,7 +4,7 @@
 
 This document explains the Continuous Integration and Continuous Delivery process implemented for Phase 2, Sprint 1. The process operationalizes the security and delivery controls planned in [Planning.md](Planning.md), especially `NFR-004 Automated build and security gates`, `SDR-001 Secure coding checklist`, and `SDR-007 Mandatory DevSecOps pipeline`.
 
-The implemented process focuses on pre-merge and post-merge assurance. It now uses three GitHub Actions workflows: [Feature Branch CI](../../../../.github/workflows/branch-workflow.yml) for lightweight development-branch feedback, [Pull Request Validation](../../../../.github/workflows/pull-request-workflow.yml) for mandatory merge validation, and [Production DevSecOps Pipeline](../../../../.github/workflows/main-workflow.yml) for production-branch pushes and manual dispatch. The main workflow now completes the protected-branch delivery path end to end: it validates the codebase, builds the production container image from the validated JAR artifact, blocks publication on High/Critical container findings, publishes immutable Docker Hub tags, creates or updates a GitHub Release, and deploys the immutable image to the Terraform-managed AWS Docker Swarm environment.
+The implemented process focuses on pre-merge and post-merge assurance. It now uses three GitHub Actions workflows: [Feature Branch CI](../../../../.github/workflows/branch-workflow.yml) for lightweight development-branch feedback, [Pull Request Validation](../../../../.github/workflows/pull-request-workflow.yml) for mandatory merge validation, and [Production DevSecOps Pipeline](../../../../.github/workflows/main-workflow.yml) for production-branch pushes and manual dispatch. The main workflow now completes the protected-branch delivery path end to end: it validates the codebase, runs dynamic API security testing, builds the production container image from the validated JAR artifact, blocks publication on High/Critical container findings, publishes immutable Docker Hub tags, creates or updates a GitHub Release, and deploys the immutable image to the Terraform-managed AWS Docker Swarm environment.
 
 ## 2. Process Overview
 
@@ -13,7 +13,7 @@ The CI/CD process follows a layered control model:
 1. Local development controls reduce preventable issues before code reaches the repository.
 2. Branch-level CI gives early feedback while developers are still working outside the protected branch.
 3. Pull request controls require explicit secure coding and review evidence through the embedded SDR-001 checklist gate.
-4. GitHub Actions validates build correctness, test behavior, static security properties, dependency risk, and code quality.
+4. GitHub Actions validates build correctness, test behavior, static security properties, dependency risk, dynamic API behavior, and code quality.
 5. The main workflow promotes only already-validated artifacts into image publication, GitHub Release, and production deployment stages.
 6. Pipeline outputs, reports, deployment logs, and documentation provide evidence for review and sprint traceability.
 
@@ -111,6 +111,7 @@ MAVEN_CLI_OPTS: -B -ntp -f backend/pom.xml
 | Secret scanning | `secret-scan` | Detect committed secrets using Gitleaks. | GitHub Actions check result. |
 | SAST | `sast-spotbugs` | Detect static security issues using SpotBugs with FindSecBugs. | SpotBugs XML reports. |
 | SCA | `sca-dependency-check` | Detect vulnerable third-party dependencies using OWASP Dependency-Check. | Dependency-Check XML and HTML reports. |
+| DAST | `dast-zap-baseline` | Start the API in an isolated Docker Compose runtime and run an authenticated OWASP ZAP API baseline scan. | ZAP JSON, HTML, Markdown, and XML reports plus runtime logs. |
 | Code quality gate | `sonarcloud` | Submit code, test, and coverage context to SonarQube/SonarCloud. | SonarCloud quality information and summary output. |
 | Required aggregate gate | `required-devsecops-gates` | Fail the pipeline if any required upstream gate fails. | Test, security, and Sonar summaries plus final pass/fail status. |
 | Container image build and publish | `publish-container-image` | Build the production image from the validated JAR artifact, tag it immutably, and publish it only after container scanning passes. | Published Docker Hub tags, image digest, and metadata artifact. |
@@ -155,7 +156,25 @@ The SonarQube job depends on the build, unit test, and integration test jobs. It
 
 The job requires `SONAR_TOKEN` and uses `sonar-project.properties` to identify the project and organization. This supports centralized visibility over maintainability, reliability, coverage, and security-related quality indicators.
 
-### 6.5 Container Image Security Policy
+### 6.5 Dynamic Application Security Testing
+
+`SDR-008` runtime security testing is implemented through the `dast-zap-baseline` job in both the pull request and protected-branch workflows.
+
+The DAST job:
+
+1. Downloads the validated backend JAR produced by the `build` job.
+2. Builds the same production-style runtime image using `backend/Dockerfile.prod`.
+3. Starts PostgreSQL, Redis, and the API through Docker Compose with generated CI-only runtime secrets.
+4. Waits for `GET /actuator/health/readiness` to report `UP`.
+5. Authenticates as the seeded `bootstrap_admin` user to obtain a real JWT.
+6. Runs OWASP ZAP against the local API using the OpenAPI definition in `.github/dast/openapi.yml`.
+7. Injects the JWT into scan requests through ZAP's request-header replacer so protected endpoints are exercised as authenticated traffic.
+8. Archives ZAP reports and runtime logs.
+9. Fails the gate when the ZAP JSON report contains High or Critical findings.
+
+The job runs ZAP in safe baseline mode for pull request suitability. This avoids destructive active attack behavior while still validating deployed runtime headers, error responses, reachable endpoint behavior, and authenticated request handling. Deeper active DAST remains suitable for a scheduled/nightly workflow or a dedicated non-production environment.
+
+### 6.6 Container Image Security Policy
 
 `SR-019` is implemented in the protected-branch pipeline by scanning the production image before any registry publication occurs.
 
@@ -170,7 +189,7 @@ The `publish-container-image` job:
 
 This flow was chosen because it supports the specific requirement from `SR-019`: publication must be blocked when the container image contains High or Critical vulnerabilities.
 
-### 6.6 Release and Deployment Promotion
+### 6.7 Release and Deployment Promotion
 
 `NFR-007`, `NFR-008`, `NFR-009`, and `SR-020` are implemented in sequence after the required verification gates pass.
 
@@ -203,6 +222,8 @@ The pipeline preserves evidence in multiple forms:
 - JaCoCo coverage reports.
 - SpotBugs XML reports.
 - OWASP Dependency-Check XML and HTML reports.
+- OWASP ZAP JSON, HTML, Markdown, and XML reports.
+- DAST runtime logs from the Docker Compose test environment.
 - Trivy SARIF and text reports for the release image.
 - Docker Hub image references and immutable digests captured in the workflow metadata artifact.
 - GitHub Release notes for protected-branch promotions.
@@ -218,13 +239,14 @@ The implemented CI/CD process directly supports the following Sprint 1 planning 
 
 | Planning item | CI/CD contribution |
 |---|---|
-| `NFR-004 Automated build and security gates` | Branch-level build/test/secret checks and mandatory pull request build, unit test, integration test, SAST, SCA, secret scan, SonarQube, and artifact scan gates execute automatically. |
+| `NFR-004 Automated build and security gates` | Branch-level build/test/secret checks and mandatory pull request build, unit test, integration test, SAST, SCA, DAST, secret scan, SonarQube, and artifact scan gates execute automatically. |
 | `SDR-001 Secure coding checklist` | Pull request template and embedded checklist gate require secure coding confirmations. |
 | `SDR-003 Third-party review discipline` | Dependency changes are surfaced through the PR template and reinforced by dependency scanning. |
 | `SDR-004 Secret leak prevention controls` | Gitleaks runs locally through pre-commit and centrally in CI. |
 | `SDR-005 Automated static analysis and review gates` | SpotBugs and FindSecBugs run as mandatory SAST gates. |
 | `SDR-006 Continuous dependency risk control` | Dependency-Check and Dependabot support recurring dependency visibility. |
 | `SDR-007 Mandatory DevSecOps pipeline` | The full workflow set implements the required mandatory pre-merge gate chain. |
+| `SDR-008 Security test expansion` | The DAST job runs an authenticated OWASP ZAP API baseline scan against a live Docker Compose runtime and blocks High/Critical runtime findings. |
 | `SDR-010 Documentation and evidence upkeep` | Pipeline evidence and Sprint 1 documentation preserve reviewable proof of implementation. |
 | `NFR-007 Docker image publishing` | Protected-branch automation publishes immutable Docker Hub images and records the image digest. |
 | `NFR-008 GitHub Release creation` | Protected-branch automation creates or updates GitHub Releases for immutable builds. |
@@ -255,12 +277,12 @@ The current process is intentionally focused on Sprint 1 priorities. The main re
 
 - The deployment target is a single server, so the two API replicas provide rolling-update continuity but not multi-node fault tolerance.
 - Uploaded document storage is still local to the deployment node, which is why the API service is pinned to the Swarm manager node.
-- No DAST or runtime security test stage is currently present.
+- The implemented DAST stage is a safe OWASP ZAP baseline/API scan; destructive active scans and IAST instrumentation are not yet part of the mandatory pipeline.
 - Release artifact signing, provenance attestations, and SBOM publication are not yet implemented.
 - Dependency-Check and Trivy still depend on external vulnerability data availability.
 
-Future iterations should consider network-attached or object-based document storage, multi-node Swarm or a different orchestrator, DAST, SBOM generation, artifact signing, provenance attestations, and stricter environment promotion policies.
+Future iterations should consider network-attached or object-based document storage, multi-node Swarm or a different orchestrator, scheduled active DAST, IAST instrumentation, SBOM generation, artifact signing, provenance attestations, and stricter environment promotion policies.
 
 ## 11. Conclusion
 
-The implemented CI/CD process converts Sprint 1 security planning into enforceable DevSecOps controls. It provides early branch-level feedback through `Feature Branch CI`, validates code quality, test behavior, dependency risk, secret hygiene, and static security properties before merge through `Pull Request Validation`, and uses `Production DevSecOps Pipeline` to promote validated artifacts into immutable image publication, GitHub Release creation, and controlled Terraform-backed AWS deployment. The final required gate still provides a single branch-protection control point while the protected-branch stages preserve the operational evidence needed for auditability, traceability, and rollback-friendly production promotion.
+The implemented CI/CD process converts Sprint 1 security planning into enforceable DevSecOps controls. It provides early branch-level feedback through `Feature Branch CI`, validates code quality, test behavior, dependency risk, secret hygiene, static security properties, and runtime API behavior before merge through `Pull Request Validation`, and uses `Production DevSecOps Pipeline` to promote validated artifacts into immutable image publication, GitHub Release creation, and controlled Terraform-backed AWS deployment. The final required gate still provides a single branch-protection control point while the protected-branch stages preserve the operational evidence needed for auditability, traceability, and rollback-friendly production promotion.
