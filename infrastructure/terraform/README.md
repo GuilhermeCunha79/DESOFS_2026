@@ -99,9 +99,5 @@ terraform fmt -recursive
 terraform validate
 ```
 
-## Operational Notes
-
-- The stack keeps the existing single-host Docker Swarm deployment model. Terraform changes the infrastructure provider, not the application orchestration design.
-- The default instance type is `t3.small` because the production stack runs PostgreSQL, two Redis services, and two API replicas on the same host. Shrinking it further should be a deliberate decision backed by runtime testing.
-- State files and `.tfvars` are intentionally ignored by Git because they can contain infrastructure identifiers, operator IP ranges, and environment-specific values.
-- `.terraform.lock.hcl` should remain committed after `terraform init` because it locks provider versions for reproducible infrastructure runs.
+## Additional resources
+Look at the [`deployment/README.md`](../../deployment/README.md) for instructions on how to deploy the application to the provisioned infrastructure and manage it after deployment.

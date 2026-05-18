@@ -49,6 +49,13 @@ The template is structured to make every change explain its purpose, risk, revie
 
 This template also supports automation. The embedded `secure-coding-checklist` job in the pull-request workflow reads the pull request body and fails backend pull requests when required secure coding confirmations are missing. This creates a direct link between human review discipline and CI enforcement.
 
+### 3.2 Security-Focused Peer Review Enforcement (SDR-009)
+
+SDR-009 is enforced through a combination of a CODEOWNERS policy file and branch protection rules on `main`.
+
+- The repository uses a CODEOWNERS file to define which reviewers must approve changes to security-impacting paths (backend security boundaries, configuration, and CI workflows). See [.github/CODEOWNERS](.github/CODEOWNERS).
+- Branch protection requires pull requests, requires review from Code Owners, and dismisses stale approvals when new commits are pushed. This blocks direct commits to `main` and guarantees security-focused peer review on sensitive changes.
+
 ## 4. Main Pipeline Architecture
 
 The project uses three complementary GitHub Actions workflows:
@@ -266,6 +273,7 @@ The pipeline requires the following repository and branch settings:
 - `AWS_HEALTHCHECK_URL` must be configured for post-deployment readiness validation.
 - `DOPPLER_PROJECT`, `DOPPLER_CONFIG`, and `DOPPLER_TOKEN` must be configured for deployment-time secret injection.
 - Branch protection must require the `required-devsecops-gates` status check before merge.
+- Branch protection must require pull requests, require review from Code Owners, and dismiss stale approvals to enforce SDR-009 with [.github/CODEOWNERS](.github/CODEOWNERS).
 - The `production` GitHub environment should be used to scope or protect deployment-time secrets and approvals if the team wants an additional promotion boundary.
 - Pull requests affecting backend code must use the project PR template and complete the secure coding checklist embedded in the pull-request workflow.
 
