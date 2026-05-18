@@ -18,6 +18,8 @@ The platform is designed for role-based governance (`ADMIN`, `MANAGER`, `USER`) 
 ## Deliveries
 
 - [Phase 1 Summary](Deliverables/Phase1/summary.md)
+- [Phase 2 Sprint 1 Summary](Deliverables/Phase2/Sprint1/summary.md)
+- [Phase 2 Sprint 2 Summary](Deliverables/Phase2/Sprint2/summary.md)
 
 ## Technologies
 
@@ -31,7 +33,9 @@ The platform is designed for role-based governance (`ADMIN`, `MANAGER`, `USER`) 
 | Containerization | Docker / Docker Compose |
 | Infrastructure | Terraform + AWS EC2 (`eu-west-3`) |
 
-## Architecture – DDD
+## Architecture Overview
+
+### Domain Model – DDD
 
 The application follows **Domain-Driven Design** with four main aggregates:
 
@@ -42,15 +46,16 @@ The application follows **Domain-Driven Design** with four main aggregates:
 
 ![Domain model diagram](Deliverables/Phase1/plantuml-others/images/domain-model.png)
 
-## Core Diagrams
-
 ### Use Case Diagram
 
 ![Use case diagram](Deliverables/Phase1/plantuml-others/images/use-cases-diagram.svg)
 
 ### Component Diagram
 
-![Component diagram](Deliverables/Phase1/plantuml-others/images/component-diagram.svg)
+![Component diagram](Deliverables/Phase2/Sprint1/diagrams/componentDiagram.svg)
+
+### Physical View Diagram
+![AWS runtime physical deployment view](Deliverables/Phase2/Sprint1/diagrams/physicalView.svg)
 
 ## Security Features
 

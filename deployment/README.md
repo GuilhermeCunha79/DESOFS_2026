@@ -126,8 +126,6 @@ For the default AWS security-group setup, set `APP_PUBLISHED_PORT=80`.
 ## Operational Notes
 
 - The API service is constrained to the Swarm manager node because the application currently uses local persistent storage for uploaded documents.
-- The stack still runs two API replicas for zero-downtime updates, but both replicas remain on the same host.
+- The stack still runs two API replicas for zero-downtime updates and handle more potential load, but both replicas remain on the same host.
 - If the deployment validation fails, `remote-deploy.sh` triggers `docker service rollback` for the API service.
-- `remote-deploy.sh` now performs a Docker runtime preflight and prints storage-driver diagnostics when image pull or unpack fails.
-- If you see `failed to extract layer` or `failed to mount ... overlay ... permission denied`, the problem is on the target host Docker runtime, not in the GitHub Actions SSH handoff.
-- Rootless Docker is not a valid target for this deployment because Docker documents overlay networks as unsupported in rootless mode, and this stack requires a Swarm overlay network.
+- `remote-deploy.sh` performs a Docker runtime preflight and prints storage-driver diagnostics when image pull or unpack fails.
