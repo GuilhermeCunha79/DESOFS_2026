@@ -227,6 +227,23 @@ class DocumentControllerIT {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    void listDocuments_CannotUseInvalidDirectoryFilters() throws Exception {
+        String viewerToken = jwtService.generateToken(toUserDetails(viewer));
+
+        mockMvc.perform(get("/api/documents/directory")
+                        .param("filename", "a".repeat(256))
+                        .header("Authorization", "Bearer " + viewerToken))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.type").value("about:validation-error"));
+
+        mockMvc.perform(get("/api/documents/directory")
+                        .param("departmentId", "not-a-uuid")
+                        .header("Authorization", "Bearer " + viewerToken))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.type").value("about:validation-error"));
+    }
+
     private Document saveDocument(String filename, User owner) {
         return saveDocument(filename, owner, null);
     }

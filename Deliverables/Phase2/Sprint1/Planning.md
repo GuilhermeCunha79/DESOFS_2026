@@ -12,7 +12,7 @@ ASVS note: the scoped ASVS items from Phase 1 remain the validation baseline for
 | FR-002 | Authentication and session start | Authenticate valid credentials and issue a time-bounded access token with user context. | High | Done   | André Reis (1191256) | - |
 | FR-003 | Profile retrieval | Let an authorized user retrieve persisted profile information for a target account. | High | Done   | Diogo Silva (1211634) | FR-002 |
 | FR-004 | Profile update | Let an authorized user change editable profile data while preserving privilege boundaries. | High | Done   | Diogo Silva (1211634) | FR-002, SR-005 |
-| FR-005 | Administrative user directory | Complete administrative directory capabilities with pagination and role-based filtering for management work. | High | To Do  | Diogo Silva (1211634) | FR-002, SR-005, SR-008 |
+| FR-005 | Administrative user directory | Complete administrative directory capabilities with pagination and role-based filtering for management work. | High | Done   | Diogo Silva (1211634) | FR-002, SR-005, SR-008 |
 | FR-006 | Department management and membership | Maintain create, update, delete, and join flows for departments and their manager/member relationships. | High | Done   | Guilherme Cunha (1201506) | FR-002, SR-005 |
 | FR-007 | Document upload with metadata | Allow authorized uploads with ownership, metadata capture, and optional department association. | High | Done   | Pedro Ferreira (1210825) | FR-002, SR-005, SR-006, SR-007 |
 | FR-008 | Document catalog and retrieval | Complete document catalog and read capabilities so authorized users can access both document records and intended content safely. | High | To Do  | Pedro Ferreira (1210825) | FR-002, SR-005, SR-006, SR-007, SR-008, SR-009 |
@@ -52,9 +52,9 @@ ASVS note: the scoped ASVS items from Phase 1 remain the validation baseline for
 | SDR-002 | ASVS consultation and traceability | Record consulted ASVS items for security-impacting work and close remaining sprint-level traceability gaps. | High | To Do  | André Reis (1191256) | SDR-001 |
 | SDR-003 | Third-party review discipline | Add a repeatable review step for new dependencies, external snippets, and generated external code before adoption. | Medium | Done   | Francisco Peixoto (1211648) | - |
 | SDR-004 | Secret leak prevention controls | Add development-time secret handling, leak detection, and push-protection practices. | High | To Do  | André Reis (1191256) | - |
-| SDR-005 | Automated static analysis and review gates | Enforce automated static analysis and code review security gates on every change. | High | To Do  | Diogo Silva (1211634) | SDR-001 |
+| SDR-005 | Automated static analysis and review gates | Enforce automated static analysis and code review security gates on every change. | High | Done   | Diogo Silva (1211634) | SDR-001 |
 | SDR-006 | Continuous dependency risk control | Enforce recurring dependency analysis, triage, and blocking rules for severe third-party findings. | High | To Do  | Pedro Ferreira (1210825) | SDR-003 |
 | SDR-007 | Mandatory DevSecOps pipeline | Integrate build, tests, secret scanning, static analysis, dependency analysis, and artifact scanning into required pre-merge checks. | High | Done   | Guilherme Cunha (1201506) | SDR-004, SDR-005, SDR-006, SDR-008 |
-| SDR-008 | Security test expansion | Add the planned deny-path, abuse-case, traversal, safe-error, and runtime security tests for sprint scope. | High | Done  | André Reis (1191256) | FR-005, FR-008, SR-008, SR-009 |
+| SDR-008 | Security test expansion | Add the planned deny-path, abuse-case, traversal, safe-error, and runtime security tests for sprint scope. | High | Done   | André Reis (1191256) | FR-005, FR-008, SR-008, SR-009 |
 | SDR-009 | Security-focused peer review | Require explicit security review approval for security-impacting backlog items. | High | Done   | Francisco Peixoto (1211648) | SDR-001 |
 | SDR-010 | Documentation and evidence upkeep | Update delivery evidence and security documentation whenever controls, tests, or policies change. | Medium | Done   | Francisco Peixoto (1211648) | SDR-002, SDR-007, SDR-008 |

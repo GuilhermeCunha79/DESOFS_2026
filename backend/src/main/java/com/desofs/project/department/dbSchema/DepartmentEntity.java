@@ -2,6 +2,9 @@ package com.desofs.project.department.dbSchema;
 
 import com.desofs.project.user.dbSchema.UserEntity;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.*;
 
 import java.time.LocalDateTime;
@@ -22,9 +25,12 @@ public class DepartmentEntity {
     @Column(name = "id", updatable = false, nullable = false)
     private UUID id;
 
-    @Column(name = "name", nullable = false, unique = true)
+    @NotBlank
+    @Size(max = 100)
+    @Column(name = "name", nullable = false, unique = true, length = 100)
     private String name;
 
+    @Size(max = 1000)
     @Column(name = "description", columnDefinition = "TEXT")
     private String description;
 
@@ -47,12 +53,14 @@ public class DepartmentEntity {
     @Builder.Default
     private Set<UserEntity> managers = new HashSet<>();
 
+    @NotNull
     @Column(name = "created_by", nullable = false)
     private UUID createdBy;
 
     @Column(name = "updated_by")
     private UUID updatedBy;
 
+    @NotNull
     @Column(name = "created_at", nullable = false, updatable = false)
     @Builder.Default
     private LocalDateTime createdAt = LocalDateTime.now();

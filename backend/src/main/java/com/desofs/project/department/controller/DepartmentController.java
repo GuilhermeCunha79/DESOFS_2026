@@ -7,6 +7,7 @@ import com.desofs.project.shared.dtos.PageResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -42,7 +43,7 @@ public class DepartmentController {
 
     @GetMapping("/directory")
     public ResponseEntity<PageResponse<DepartmentDto>> list(
-            @RequestParam(required = false) String name,
+            @RequestParam(required = false) @Size(max = 100, message = "name must be less than or equal to 100 characters") String name,
             @RequestParam(defaultValue = "0") @Min(value = 0, message = "page must be greater than or equal to 0") int page,
             @RequestParam(defaultValue = "20") @Min(value = 1, message = "size must be greater than or equal to 1")
             @Max(value = 100, message = "size must be less than or equal to 100") int size) {
@@ -56,7 +57,8 @@ public class DepartmentController {
     }
 
     @GetMapping("/by-name/{name}")
-    public ResponseEntity<DepartmentDto> findByName(@PathVariable String name) {
+    public ResponseEntity<DepartmentDto> findByName(
+            @PathVariable @Size(max = 100, message = "name must be less than or equal to 100 characters") String name) {
         return ResponseEntity.ok(departmentService.findByName(name));
     }
 

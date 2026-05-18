@@ -4,6 +4,7 @@ import com.desofs.project.shared.dtos.PageResponse;
 import com.desofs.project.user.dtos.UserDto;
 import com.desofs.project.user.model.Role;
 import com.desofs.project.user.services.IUserService;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
@@ -60,7 +61,7 @@ public class UserController {
 
     @PutMapping("/{id}")
     public ResponseEntity<UserDto> updateUser(@PathVariable UUID id,
-                                              @RequestBody UserDto dto,
+                                              @Valid @RequestBody UserDto dto,
                                               @AuthenticationPrincipal UserDetails userDetails) {
         boolean isAdmin = userDetails.getAuthorities().stream()
                 .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
