@@ -273,6 +273,171 @@ jobs:
         with:
           sonar-token: ${{ secrets.SONAR_TOKEN }}
 
+  dast-zap-baseline:
+    name: dast-zap-baseline
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs:
+      - build
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v6
+
+      - name: Download backend jar
+        uses: actions/download-artifact@v4
+        with:
+          name: backend-jar
+          path: backend/target
+
+      - name: Prepare DAST runtime environment
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          postgres_password="$(openssl rand -hex 24)"
+          rate_limit_redis_password="$(openssl rand -hex 24)"
+          token_revocation_redis_password="$(openssl rand -hex 24)"
+          jwt_secret="$(openssl rand -hex 32)"
+
+          {
+            echo "POSTGRES_DB=desofs_db"
+            echo "POSTGRES_USER=desofs_user"
+            echo "POSTGRES_PASSWORD=${postgres_password}"
+            echo "DB_URL=jdbc:postgresql://db:5432/desofs_db"
+            echo "DB_USERNAME=desofs_user"
+            echo "DB_PASSWORD=${postgres_password}"
+            echo "FILE_STORAGE_PATH=/opt/desofs/storage"
+            echo "FILE_MAX_SIZE_BYTES=52428800"
+            echo "RATE_LIMIT_REDIS_HOST=redis-rate-limit"
+            echo "RATE_LIMIT_REDIS_PORT=6379"
+            echo "RATE_LIMIT_REDIS_PASSWORD=${rate_limit_redis_password}"
+            echo "RATE_LIMIT_REDIS_TIMEOUT=2s"
+            echo "RATE_LIMIT_REDIS_CONNECT_TIMEOUT=1s"
+            echo "RATE_LIMIT_REDIS_SSL=false"
+            echo "AUTH_RATE_LIMIT_MAX_PER_IP=200"
+            echo "AUTH_RATE_LIMIT_WINDOW_SECONDS=60"
+            echo "REGISTER_RATE_LIMIT_MAX_PER_IP=200"
+            echo "REGISTER_RATE_LIMIT_WINDOW_SECONDS=300"
+            echo "AUTH_RATE_LIMIT_MAX_PER_IDENTITY=200"
+            echo "REGISTER_RATE_LIMIT_MAX_PER_IDENTITY=200"
+            echo "TOKEN_REVOCATION_STORE=redis"
+            echo "TOKEN_REVOCATION_REDIS_HOST=redis-token-revocation"
+            echo "TOKEN_REVOCATION_REDIS_PORT=6379"
+            echo "TOKEN_REVOCATION_REDIS_PASSWORD=${token_revocation_redis_password}"
+            echo "TOKEN_REVOCATION_REDIS_DATABASE=1"
+            echo "TOKEN_REVOCATION_REDIS_TIMEOUT=2s"
+            echo "TOKEN_REVOCATION_REDIS_SSL=false"
+            echo "TOKEN_REVOCATION_REDIS_KEY_PREFIX=revoked-token:"
+            echo "JWT_SECRET=${jwt_secret}"
+            echo "JWT_EXPIRATION=86400000"
+          } > .env
+
+      - name: Start API for DAST
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker compose --project-name desofs-dast --env-file .env \
+            -f docker-compose.yml \
+            -f .github/dast/docker-compose.dast.yml \
+            up -d --build
+
+      - name: Wait for API readiness
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          for attempt in {1..60}; do
+            if curl -fsS http://127.0.0.1:8080/actuator/health/readiness | grep -q '"status":"UP"'; then
+              exit 0
+            fi
+            sleep 5
+          done
+
+          docker compose --project-name desofs-dast logs --no-color --tail=200
+          exit 1
+
+      - name: Acquire DAST authentication token
+        id: dast-auth
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          response="$(curl -fsS \
+            -H 'Content-Type: application/json' \
+            -d '{"username":"bootstrap_admin","password":"ChangeMe123!"}' \
+            http://127.0.0.1:8080/api/auth/login)"
+
+          token="$(python3 -c 'import json, sys; print(json.load(sys.stdin)["token"])' <<< "${response}")"
+          echo "::add-mask::${token}"
+          echo "token=${token}" >> "${GITHUB_OUTPUT}"
+
+      - name: Run OWASP ZAP API baseline scan
+        shell: bash
+        env:
+          DAST_AUTH_TOKEN: ${{ steps.dast-auth.outputs.token }}
+        run: |
+          set -euo pipefail
+
+          mkdir -p zap-reports
+          chmod 777 zap-reports
+
+          zap_options="-config replacer.full_list(0).description=auth-header"
+          zap_options+=" -config replacer.full_list(0).enabled=true"
+          zap_options+=" -config replacer.full_list(0).matchtype=REQ_HEADER"
+          zap_options+=" -config replacer.full_list(0).matchstr=Authorization"
+          zap_options+=" -config replacer.full_list(0).replacement=Bearer ${DAST_AUTH_TOKEN}"
+
+          docker run --rm --network host \
+            -v "${PWD}/.github/dast:/zap/dast:ro" \
+            -v "${PWD}/zap-reports:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-api-scan.py \
+              -t /zap/dast/openapi.yml \
+              -f openapi \
+              -S \
+              -I \
+              -J zap-api-scan.json \
+              -r zap-api-scan.html \
+              -w zap-api-scan.md \
+              -x zap-api-scan.xml \
+              -z "${zap_options}"
+
+      - name: Enforce DAST High/Critical gate
+        run: python3 .github/scripts/zap-gate.py zap-reports/zap-api-scan.json
+
+      - name: Upload DAST reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dast-reports
+          path: |
+            zap-reports/zap-api-scan.json
+            zap-reports/zap-api-scan.html
+            zap-reports/zap-api-scan.md
+            zap-reports/zap-api-scan.xml
+          if-no-files-found: warn
+
+      - name: Collect DAST runtime logs
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p zap-reports
+          docker compose --project-name desofs-dast logs --no-color > zap-reports/dast-runtime.log || true
+
+      - name: Upload DAST runtime logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dast-runtime-logs
+          path: zap-reports/dast-runtime.log
+          if-no-files-found: ignore
+
+      - name: Stop DAST runtime
+        if: always()
+        shell: bash
+        run: docker compose --project-name desofs-dast down -v --remove-orphans
+
   required-devsecops-gates:
     name: required-devsecops-gates
     runs-on: ubuntu-latest
@@ -285,6 +450,7 @@ jobs:
       - sast-spotbugs
       - sca-dependency-check
       - sonarcloud
+      - dast-zap-baseline
 
     steps:
       - name: Checkout source
@@ -321,6 +487,14 @@ jobs:
         with:
           name: sast-reports
           path: security-reports/sast
+
+      - name: Download DAST reports
+        if: always()
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: dast-reports
+          path: security-reports/dast
 
       - name: Test and coverage summary
         if: always()
