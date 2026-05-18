@@ -194,6 +194,43 @@ class DepartmentControllerIT {
     }
 
     @Test
+    void user_CannotUseOversizedDepartmentNameFilter() throws Exception {
+        String userToken = jwtService.generateToken(toUserDetails(user));
+
+        mockMvc.perform(get("/api/departments/directory")
+                        .param("name", "a".repeat(101))
+                        .header("Authorization", "Bearer " + userToken))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.type").value("about:validation-error"));
+    }
+
+    @Test
+    void manager_CannotCreateDepartmentWithInvalidBody() throws Exception {
+        String managerToken = jwtService.generateToken(toUserDetails(manager));
+        DepartmentRequest request = new DepartmentRequest("", "a".repeat(1001), Set.of());
+
+        mockMvc.perform(post("/api/departments")
+                        .header("Authorization", "Bearer " + managerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.type").value("about:validation-error"));
+    }
+
+    @Test
+    void manager_CannotCreateDepartmentWithBlankDescription() throws Exception {
+        String managerToken = jwtService.generateToken(toUserDetails(manager));
+        DepartmentRequest request = new DepartmentRequest("Security", " ", Set.of());
+
+        mockMvc.perform(post("/api/departments")
+                        .header("Authorization", "Bearer " + managerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.type").value("about:validation-error"));
+    }
+
+    @Test
     void manager_CannotUpdateDepartmentTheyDoNotManage() throws Exception {
         Department department = departmentRepository.save(Department.builder()
                 .name("Finance")

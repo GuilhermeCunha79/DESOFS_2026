@@ -20,16 +20,19 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.util.Set;
 
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest
+@SpringBootTest(properties = "app.file-upload.max-size=8")
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class DocumentControllerIT {
@@ -138,6 +141,64 @@ class DocumentControllerIT {
     }
 
     @Test
+    void uploadDocument_WithEmptyFile_ReturnsProblemDetail() throws Exception {
+        String ownerToken = jwtService.generateToken(toUserDetails(owner));
+
+        mockMvc.perform(multipart("/api/documents/upload")
+                        .file(new MockMultipartFile("file", "empty.txt", "text/plain", new byte[0]))
+                        .header("Authorization", "Bearer " + ownerToken))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.type").value("about:empty-file"))
+                .andExpect(jsonPath("$.detail").value("Uploaded file is empty"));
+    }
+
+    @Test
+    void replaceDocument_WithEmptyFile_ReturnsProblemDetail() throws Exception {
+        Document document = saveDocument("replace-target.txt", owner);
+        String ownerToken = jwtService.generateToken(toUserDetails(owner));
+
+        mockMvc.perform(multipart("/api/documents/" + document.getId() + "/replace")
+                        .file(new MockMultipartFile("file", "empty.txt", "text/plain", new byte[0]))
+                        .header("Authorization", "Bearer " + ownerToken)
+                        .with(request -> {
+                            request.setMethod("PUT");
+                            return request;
+                        }))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.type").value("about:empty-file"))
+                .andExpect(jsonPath("$.detail").value("Uploaded file is empty"));
+    }
+
+    @Test
+    void uploadDocument_WithTooLargeFile_ReturnsProblemDetail() throws Exception {
+        String ownerToken = jwtService.generateToken(toUserDetails(owner));
+
+        mockMvc.perform(multipart("/api/documents/upload")
+                        .file(new MockMultipartFile("file", "large.txt", "text/plain", "too large".getBytes()))
+                        .header("Authorization", "Bearer " + ownerToken))
+                .andExpect(status().isPayloadTooLarge())
+                .andExpect(jsonPath("$.type").value("about:file-too-large"))
+                .andExpect(jsonPath("$.detail").value("File exceeds the maximum allowed size"));
+    }
+
+    @Test
+    void replaceDocument_WithTooLargeFile_ReturnsProblemDetail() throws Exception {
+        Document document = saveDocument("large-replace-target.txt", owner);
+        String ownerToken = jwtService.generateToken(toUserDetails(owner));
+
+        mockMvc.perform(multipart("/api/documents/" + document.getId() + "/replace")
+                        .file(new MockMultipartFile("file", "large.txt", "text/plain", "too large".getBytes()))
+                        .header("Authorization", "Bearer " + ownerToken)
+                        .with(request -> {
+                            request.setMethod("PUT");
+                            return request;
+                        }))
+                .andExpect(status().isPayloadTooLarge())
+                .andExpect(jsonPath("$.type").value("about:file-too-large"))
+                .andExpect(jsonPath("$.detail").value("File exceeds the maximum allowed size"));
+    }
+
+    @Test
     void listDocuments_FiltersUnauthorizedDocuments() throws Exception {
         saveDocument("owner-only.txt", owner);
         Document viewerDocument = saveDocument("viewer-only.txt", viewer);
@@ -211,6 +272,91 @@ class DocumentControllerIT {
     }
 
     @Test
+    void listDocuments_AdminCanListAllDocuments() throws Exception {
+        User admin = saveUser("doc_admin", Role.ADMIN);
+        Document ownerDocument = saveDocument("owner-admin-visible.txt", owner);
+        Document viewerDocument = saveDocument("viewer-admin-visible.txt", viewer);
+
+        String adminToken = jwtService.generateToken(toUserDetails(admin));
+
+        mockMvc.perform(get("/api/documents/directory")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(2)))
+                .andExpect(jsonPath("$.content[*].id", containsInAnyOrder(
+                        ownerDocument.getId().toString(),
+                        viewerDocument.getId().toString())))
+                .andExpect(jsonPath("$.totalElements", is(2)))
+                .andExpect(jsonPath("$.totalPages", is(1)));
+    }
+
+    @Test
+    void listDocuments_ManagerCanListManagedAndMemberDepartmentDocuments() throws Exception {
+        User manager = saveUser("doc_manager", Role.MANAGER);
+        Department managedDepartment = saveDepartment("Managed Documents", manager, Set.of(manager));
+        Department memberDepartment = saveDepartment("Member Documents", manager, Set.of());
+        manager.getDepartments().add(memberDepartment);
+        manager = userRepository.save(manager);
+
+        Document managedDocument = saveDocument("managed-visible.txt", owner, managedDepartment);
+        Document memberDocument = saveDocument("member-visible.txt", owner, memberDepartment);
+        saveDocument("owner-personal.txt", owner);
+
+        String managerToken = jwtService.generateToken(toUserDetails(manager));
+
+        mockMvc.perform(get("/api/documents/directory")
+                        .header("Authorization", "Bearer " + managerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(2)))
+                .andExpect(jsonPath("$.content[*].id", containsInAnyOrder(
+                        managedDocument.getId().toString(),
+                        memberDocument.getId().toString())))
+                .andExpect(jsonPath("$.totalElements", is(2)))
+                .andExpect(jsonPath("$.totalPages", is(1)));
+    }
+
+    @Test
+    void listDocuments_ManagerCannotListUnrelatedDepartmentDocuments() throws Exception {
+        User manager = saveUser("isolated_manager", Role.MANAGER);
+        Department managedDepartment = saveDepartment("Accessible Documents", manager, Set.of(manager));
+        Department unrelatedDepartment = saveDepartment("Unrelated Documents", owner, Set.of());
+
+        Document visibleDocument = saveDocument("visible-managed.txt", owner, managedDepartment);
+        saveDocument("hidden-unrelated.txt", owner, unrelatedDepartment);
+
+        String managerToken = jwtService.generateToken(toUserDetails(manager));
+
+        mockMvc.perform(get("/api/documents/directory")
+                        .header("Authorization", "Bearer " + managerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(1)))
+                .andExpect(jsonPath("$.content[0].id").value(visibleDocument.getId().toString()))
+                .andExpect(jsonPath("$.totalElements", is(1)))
+                .andExpect(jsonPath("$.totalPages", is(1)));
+    }
+
+    @Test
+    void listDocuments_FiltersByFilenameAndDepartment() throws Exception {
+        Department finance = saveDepartment("Finance Reports", viewer, Set.of());
+        Department operations = saveDepartment("Operations Reports", viewer, Set.of());
+        Document expected = saveDocument("budget-report.pdf", viewer, finance);
+        saveDocument("budget-report.pdf", viewer, operations);
+        saveDocument("finance-notes.txt", viewer, finance);
+
+        String viewerToken = jwtService.generateToken(toUserDetails(viewer));
+
+        mockMvc.perform(get("/api/documents/directory")
+                        .param("filename", "budget")
+                        .param("departmentId", finance.getId().toString())
+                        .header("Authorization", "Bearer " + viewerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(1)))
+                .andExpect(jsonPath("$.content[0].id").value(expected.getId().toString()))
+                .andExpect(jsonPath("$.totalElements", is(1)))
+                .andExpect(jsonPath("$.totalPages", is(1)));
+    }
+
+    @Test
     void listDocuments_CannotUseInvalidPaginationParameters() throws Exception {
         String viewerToken = jwtService.generateToken(toUserDetails(viewer));
 
@@ -225,6 +371,41 @@ class DocumentControllerIT {
                         .param("size", "101")
                         .header("Authorization", "Bearer " + viewerToken))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void listDocuments_CannotUseInvalidDirectoryFilters() throws Exception {
+        String viewerToken = jwtService.generateToken(toUserDetails(viewer));
+
+        mockMvc.perform(get("/api/documents/directory")
+                        .param("filename", "a".repeat(256))
+                        .header("Authorization", "Bearer " + viewerToken))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.type").value("about:validation-error"));
+
+        mockMvc.perform(get("/api/documents/directory")
+                        .param("departmentId", "not-a-uuid")
+                        .header("Authorization", "Bearer " + viewerToken))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.type").value("about:validation-error"));
+    }
+
+    private User saveUser(String username, Role role) {
+        return userRepository.save(User.builder()
+                .username(username)
+                .email(username + "@example.com")
+                .password("$2a$10$7sD4G4YDYv6J8r5EqP8GXul8mgxXp95LQn9rj7XOxQw4AiVC6YQ7G")
+                .role(role)
+                .build());
+    }
+
+    private Department saveDepartment(String name, User createdBy, Set<User> managers) {
+        return departmentRepository.save(Department.builder()
+                .name(name)
+                .description(name + " description")
+                .managers(managers)
+                .createdBy(createdBy.getId())
+                .build());
     }
 
     private Document saveDocument(String filename, User owner) {

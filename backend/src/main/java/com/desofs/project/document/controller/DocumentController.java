@@ -3,8 +3,11 @@ package com.desofs.project.document.controller;
 import com.desofs.project.document.dtos.DocumentDto;
 import com.desofs.project.document.services.IDocumentService;
 import com.desofs.project.shared.dtos.PageResponse;
+import com.desofs.project.shared.exceptions.EmptyFileException;
+import com.desofs.project.shared.exceptions.FileTooLargeException;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -37,10 +40,10 @@ public class DocumentController {
                                                        @RequestParam(value = "departmentId", required = false) UUID departmentId,
                                                        @AuthenticationPrincipal UserDetails userDetails) throws IOException {
         if (file.isEmpty()) {
-            return ResponseEntity.badRequest().build();
+            throw new EmptyFileException();
         }
         if (file.getSize() > maxFileSize) {
-            return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).build();
+            throw new FileTooLargeException();
         }
         DocumentDto dto = documentService.upload(file, userDetails.getUsername(), departmentId);
         return ResponseEntity.status(HttpStatus.CREATED).body(dto);
@@ -70,7 +73,7 @@ public class DocumentController {
 
     @GetMapping("/directory")
     public ResponseEntity<PageResponse<DocumentDto>> listDocuments(
-            @RequestParam(required = false) String filename,
+            @RequestParam(required = false) @Size(max = 255, message = "filename must be less than or equal to 255 characters") String filename,
             @RequestParam(required = false) UUID departmentId,
             @RequestParam(defaultValue = "0") @Min(value = 0, message = "page must be greater than or equal to 0") int page,
             @RequestParam(defaultValue = "20") @Min(value = 1, message = "size must be greater than or equal to 1")
@@ -94,10 +97,10 @@ public class DocumentController {
                                                        @RequestParam("file") MultipartFile file,
                                                        @AuthenticationPrincipal UserDetails userDetails) throws IOException {
         if (file.isEmpty()) {
-            return ResponseEntity.badRequest().build();
+            throw new EmptyFileException();
         }
         if (file.getSize() > maxFileSize) {
-            return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).build();
+            throw new FileTooLargeException();
         }
         return ResponseEntity.ok(documentService.replaceDocument(id, file, userDetails.getUsername()));
     }
