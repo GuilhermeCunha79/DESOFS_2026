@@ -218,6 +218,19 @@ class DepartmentControllerIT {
     }
 
     @Test
+    void manager_CannotCreateDepartmentWithBlankDescription() throws Exception {
+        String managerToken = jwtService.generateToken(toUserDetails(manager));
+        DepartmentRequest request = new DepartmentRequest("Security", " ", Set.of());
+
+        mockMvc.perform(post("/api/departments")
+                        .header("Authorization", "Bearer " + managerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.type").value("about:validation-error"));
+    }
+
+    @Test
     void manager_CannotUpdateDepartmentTheyDoNotManage() throws Exception {
         Department department = departmentRepository.save(Department.builder()
                 .name("Finance")

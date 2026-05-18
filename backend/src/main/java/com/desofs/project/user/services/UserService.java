@@ -5,6 +5,7 @@ import com.desofs.project.shared.dtos.PageResponse;
 import com.desofs.project.shared.exceptions.RegistrationException;
 import com.desofs.project.shared.exceptions.UserNotFoundException;
 import com.desofs.project.user.dtos.RegisterRequest;
+import com.desofs.project.user.dtos.UpdateUserRequest;
 import com.desofs.project.user.dtos.UserDto;
 import com.desofs.project.user.mapper.UserDtoMapper;
 import com.desofs.project.user.model.Role;
@@ -89,7 +90,7 @@ public class UserService implements IUserService {
 
     @Override
     @Transactional
-    public UserDto update(UUID id, UserDto dto, String currentUsername) {
+    public UserDto update(UUID id, UpdateUserRequest request, String currentUsername) {
         User currentUser = userRepository.findByUsername(currentUsername)
                 .orElseThrow(UserNotFoundException::new);
 
@@ -100,11 +101,11 @@ public class UserService implements IUserService {
         User user = userRepository.findById(id)
                 .orElseThrow(UserNotFoundException::new);
 
-        if (dto.getEmail() != null && !dto.getEmail().equals(user.getEmail())) {
-            if (userRepository.existsByEmail(dto.getEmail())) {
+        if (request.getEmail() != null && !request.getEmail().equals(user.getEmail())) {
+            if (userRepository.existsByEmail(request.getEmail())) {
                 throw new IllegalArgumentException("Email already in use");
             }
-            user.setEmail(dto.getEmail());
+            user.setEmail(request.getEmail());
         }
 
         User saved = userRepository.save(user);

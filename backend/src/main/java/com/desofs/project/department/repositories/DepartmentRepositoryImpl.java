@@ -72,8 +72,8 @@ public class DepartmentRepositoryImpl implements DepartmentRepository {
     public Page<Department> listDepartments(String name, Pageable pageable) {
         boolean hasNameFilter = name != null && !name.isBlank();
         String jpql = hasNameFilter
-                ? "SELECT d FROM DepartmentEntity d WHERE LOWER(d.name) LIKE LOWER(CONCAT('%', :name, '%')) ORDER BY d.createdAt DESC, d.name ASC"
-                : "SELECT d FROM DepartmentEntity d ORDER BY d.createdAt DESC, d.name ASC";
+                ? "SELECT d FROM DepartmentEntity d WHERE LOWER(d.name) LIKE LOWER(CONCAT('%', :name, '%')) ORDER BY d.name ASC"
+                : "SELECT d FROM DepartmentEntity d ORDER BY d.name ASC";
 
         TypedQuery<DepartmentEntity> query = entityManager.createQuery(
                         jpql, DepartmentEntity.class)

@@ -93,7 +93,7 @@ public class UserRepositoryImpl implements UserRepository {
     public Page<User> listUsers(Role role, Pageable pageable) {
         String jpql = role == null
                 ? "SELECT u FROM UserEntity u ORDER BY u.createdAt DESC, u.username ASC"
-                : "SELECT u FROM UserEntity u WHERE u.role = :role ORDER BY u.createdAt DESC, u.username ASC";
+                : "SELECT u FROM UserEntity u WHERE u.role = :role ORDER BY u.username ASC";
 
         TypedQuery<UserEntity> query = entityManager.createQuery(jpql, UserEntity.class)
                 .setFirstResult(Math.toIntExact(pageable.getOffset()))

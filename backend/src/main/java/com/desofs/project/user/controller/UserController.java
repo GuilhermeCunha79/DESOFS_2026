@@ -1,6 +1,7 @@
 package com.desofs.project.user.controller;
 
 import com.desofs.project.shared.dtos.PageResponse;
+import com.desofs.project.user.dtos.UpdateUserRequest;
 import com.desofs.project.user.dtos.UserDto;
 import com.desofs.project.user.model.Role;
 import com.desofs.project.user.services.IUserService;
@@ -61,7 +62,7 @@ public class UserController {
 
     @PutMapping("/{id}")
     public ResponseEntity<UserDto> updateUser(@PathVariable UUID id,
-                                              @Valid @RequestBody UserDto dto,
+                                              @Valid @RequestBody UpdateUserRequest request,
                                               @AuthenticationPrincipal UserDetails userDetails) {
         boolean isAdmin = userDetails.getAuthorities().stream()
                 .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
@@ -69,6 +70,6 @@ public class UserController {
         if (!isAdmin && !userDetails.getUsername().equals(target.getUsername())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied");
         }
-        return ResponseEntity.ok(userService.update(id, dto, userDetails.getUsername()));
+        return ResponseEntity.ok(userService.update(id, request, userDetails.getUsername()));
     }
 }

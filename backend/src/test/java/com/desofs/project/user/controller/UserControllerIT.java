@@ -3,7 +3,7 @@ package com.desofs.project.user.controller;
 import com.desofs.project.config.JwtService;
 import com.desofs.project.department.repositories.DepartmentRepository;
 import com.desofs.project.document.repositories.DocumentRepository;
-import com.desofs.project.user.dtos.UserDto;
+import com.desofs.project.user.dtos.UpdateUserRequest;
 import com.desofs.project.user.model.Role;
 import com.desofs.project.user.model.User;
 import com.desofs.project.user.repositories.UserRepository;
@@ -160,14 +160,37 @@ class UserControllerIT {
     @Test
     void admin_CannotUpdateUserWithInvalidEmail() throws Exception {
         String adminToken = jwtService.generateToken(toUserDetails(admin));
-        UserDto request = UserDto.builder()
-                .email("invalid-email")
-                .build();
+        UpdateUserRequest request = new UpdateUserRequest("invalid-email");
 
         mockMvc.perform(put("/api/users/" + user.getId())
                         .header("Authorization", "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.type").value("about:validation-error"));
+    }
+
+    @Test
+    void admin_CannotUpdateUserWithBlankEmail() throws Exception {
+        String adminToken = jwtService.generateToken(toUserDetails(admin));
+        UpdateUserRequest request = new UpdateUserRequest(" ");
+
+        mockMvc.perform(put("/api/users/" + user.getId())
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.type").value("about:validation-error"));
+    }
+
+    @Test
+    void admin_CannotUpdateUserWithoutEmail() throws Exception {
+        String adminToken = jwtService.generateToken(toUserDetails(admin));
+
+        mockMvc.perform(put("/api/users/" + user.getId())
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.type").value("about:validation-error"));
     }

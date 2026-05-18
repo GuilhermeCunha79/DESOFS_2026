@@ -124,6 +124,18 @@ public class GlobalExceptionHandler {
         return problem;
     }
 
+    @ExceptionHandler(FileTooLargeException.class)
+    public ProblemDetail handleFileTooLarge(FileTooLargeException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.PAYLOAD_TOO_LARGE,
+                ex.getMessage()
+        );
+
+        problem.setType(URI.create("about:file-too-large"));
+
+        return problem;
+    }
+
     @ExceptionHandler(DepartmentNameAlreadyExistsException.class)
     public ProblemDetail handleDepartmentNameConflict(DepartmentNameAlreadyExistsException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(
