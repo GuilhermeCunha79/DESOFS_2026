@@ -27,8 +27,8 @@ Core Methodological Principles for Phase 2:
 Objective: detect insecure coding patterns early in Java source code and configuration before runtime.
 
 Planned tooling and usage:
-- SonarQube: Static Application Security Testing (SAST) tool to identify code quality issues and security vulnerabilities before runtime.
-- SonarLint: An IDE-integrated tool for real-time static analysis, facilitating the early detection of security flaws and code quality issues during development.
+- SonarCloud: Static Application Security Testing (SAST) tool used in CI to identify code quality issues and security vulnerabilities before runtime.
+- SpotBugs: Bytecode-level static analysis executed in CI to detect common Java security and correctness issues.
 
 Primary rules of interest for this project:
 
@@ -44,8 +44,7 @@ Primary rules of interest for this project:
 
 SAST gate policy:
 - Fail PR and CI SAST gates when any configured `Critical`/`High` security issue remains open without an approved, time-bound exception.
-- Block merge when the required SonarQube SAST check is missing, failed, or skipped on protected branches.
-- Require SonarLint-identified security findings to be resolved or explicitly justified during code review before approval.
+- Block merge when the required SonarCloud SAST check is missing, failed, or skipped on protected branches.
 
 
 ### 2.3 Software Composition Analysis (SCA)
@@ -53,7 +52,7 @@ Objective: identify vulnerable third-party libraries and transitive dependencies
 
 Planned tooling and usage:
 - Dependabot: continuous dependency advisory monitoring and automated update pull requests.
-- Snyk: full dependency graph scan during CI for Maven packages.
+- OWASP Dependency-Check: CI dependency vulnerability scan for Maven packages.
 
 Coverage scope:
 - `backend/pom.xml` direct and transitive dependencies.
@@ -126,12 +125,13 @@ Pipeline secret handling expectations:
 
 Planned CI security flow:
 1. Build and unit tests.
-2. SAST (SonarQube in CI, with SonarLint feedback during development).
-3. SCA (Dependabot alerts + Snyk scan).
-4. Container image build plus vulnerability scan gate (block on High/Critical).
-5. Integration tests with security assertions and IAST instrumentation.
+2. Secret scanning (Gitleaks).
+3. SAST (SpotBugs and SonarCloud).
+4. SCA (Dependabot alerts + OWASP Dependency-Check).
+5. Integration tests with security assertions and IAST instrumentation when enabled.
 6. DAST against running API test environment.
-7. Security gate decision before publish/release/deploy.
+7. Container image build plus vulnerability scan gate (Trivy, block on High/Critical).
+8. Security gate decision before publish/release/deploy.
 
 Gate decision criteria:
 - No open `Critical` findings from SAST, SCA, DAST, or IAST.
@@ -221,6 +221,8 @@ Catalog note:
 | ST-130 | P2 | CI/Deployment | Automated deployment to the Terraform-managed AWS environment uses the versioned image and records outcome | NFR-009 | T-013 |
 | ST-131 | P1 | CI/Security | Container image vulnerability scan blocks publish or release on High/Critical findings | SR-019 | T-009, T-013 |
 | ST-132 | P1 | CI/Security | Doppler secret injection and least-privilege deployment policy validated; no application secrets are stored in source control | SR-020 | T-001, T-002, T-009 |
+
+
 
 
 
