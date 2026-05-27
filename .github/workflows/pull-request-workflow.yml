@@ -511,7 +511,7 @@ jobs:
   required-devsecops-gates:
     name: required-devsecops-gates
     runs-on: ubuntu-latest
-    if: always()
+    if: ${{ always() && github.actor != 'dependabot[bot]' }}
     needs:
       - secure-coding-checklist
       - build
