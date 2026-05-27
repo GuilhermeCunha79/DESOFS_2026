@@ -52,7 +52,7 @@ The application follows **Domain-Driven Design** with four main aggregates:
 
 ### Component Diagram
 
-![Component diagram](Deliverables/Phase2/Sprint1/diagrams/componentDiagram.svg)
+![Component diagram](Deliverables/Phase2/Sprint1/diagrams/logicalView.svg)
 
 ### Physical View Diagram
 ![AWS runtime physical deployment view](Deliverables/Phase2/Sprint1/diagrams/physicalView.svg)
