@@ -13,7 +13,7 @@
 
     <groupId>com.desofs</groupId>
     <artifactId>project</artifactId>
-    <version>0.0.1-SNAPSHOT</version>
+    <version>1.0.0</version>
     <name>desofs-project</name>
     <description>DESOFS Project - Spring Boot REST API</description>
 
@@ -28,7 +28,7 @@
         <postgresql.version>42.7.11</postgresql.version>
         <tomcat.version>10.1.55</tomcat.version>
         <surefire.version>3.5.5</surefire.version>
-        <failsafe.version>3.5.2</failsafe.version>
+        <failsafe.version>3.5.5</failsafe.version>
         <jacoco.version>0.8.12</jacoco.version>
         <skipUnitTests>false</skipUnitTests>
     </properties>
