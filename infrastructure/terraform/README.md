@@ -43,6 +43,7 @@ The production environment under `envs/prod` creates:
 
    - `allowed_ssh_cidrs`
    - `deployment_ssh_public_key`
+   - `allowed_grafana_cidrs` if you want Grafana to be publicly reachable
    - `common_tags`
    - `instance_type` if you intentionally want something smaller or larger
 
@@ -85,9 +86,12 @@ The production environment under `envs/prod` creates:
 3. Store the `ssh-keyscan` output in `AWS_SSH_KNOWN_HOSTS`.
 4. Store `terraform output -raw public_ip` in `AWS_SSH_HOST`.
 5. Store `terraform output -raw healthcheck_url` in `AWS_HEALTHCHECK_URL`.
+
+   This output targets the management port on `127.0.0.1` because actuator endpoints are not exposed on the public application port.
 6. Store `terraform output -raw ssh_user` in `AWS_SSH_USER`.
 7. Store `22` in `AWS_SSH_PORT`.
 8. Ensure Doppler contains the production secrets required by `deployment/docker-compose.swarm.yml`, including `APP_PUBLISHED_PORT=80` unless you intentionally choose another port.
+9. If you enabled public Grafana access, use `terraform output -raw grafana_url` to confirm the reachable URL.
 
 ## Validation Commands
 

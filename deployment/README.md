@@ -64,7 +64,7 @@ DEPLOY_ROOT=/opt/desofs-api \
 APP_IMAGE=docker.io/<dockerhub-username>/desofs-api:<version-tag> \
 DOCKERHUB_USERNAME=<dockerhub-username> \
 DOCKERHUB_TOKEN=<dockerhub-token> \
-HEALTHCHECK_URL=http://<aws-elastic-ip>/actuator/health/readiness \
+HEALTHCHECK_URL=http://127.0.0.1:9090/actuator/health/readiness \
 DOPPLER_PROJECT=<doppler-project> \
 DOPPLER_CONFIG=<doppler-config> \
 DOPPLER_TOKEN=<doppler-service-token> \
@@ -122,7 +122,10 @@ Optional but supported Doppler-managed overrides include:
 - `RATE_LIMIT_REDIS_SSL`
 - `APP_PUBLISHED_PORT`
 - `GRAFANA_PUBLISHED_PORT`
+- `MANAGEMENT_PORT`
 - `JAVA_TOOL_OPTIONS` (for example, to set memory limits or GC options)
+
+Keep `MANAGEMENT_PORT` aligned with the `management_port` value in Terraform so deployment health checks remain consistent.
 
 For the default AWS security-group setup, set `APP_PUBLISHED_PORT=80`.
 
@@ -130,6 +133,7 @@ For the default AWS security-group setup, set `APP_PUBLISHED_PORT=80`.
 
 - The API service is constrained to the Swarm manager node because the application currently uses local persistent storage for uploaded documents.
 - The stack still runs two API replicas for zero-downtime updates and handle more potential load, but both replicas remain on the same host.
+- Actuator health and Prometheus metrics are served on the management port (default `9090`) and are not exposed on the public application port.
 - If the deployment validation fails, `remote-deploy.sh` triggers `docker service rollback` for the API service.
 - `remote-deploy.sh` performs a Docker runtime preflight and prints storage-driver diagnostics when image pull or unpack fails.
 
@@ -137,3 +141,20 @@ For the default AWS security-group setup, set `APP_PUBLISHED_PORT=80`.
 
 - Grafana is published on port `3000` by default; override via `GRAFANA_PUBLISHED_PORT`.
 - The Grafana instance is pre-provisioned with Prometheus and Loki data sources and the DESOFS overview dashboard.
+- If you change `grafana_published_port` in Terraform, keep `GRAFANA_PUBLISHED_PORT` in Doppler aligned with the same value.
+- Example URL: `http://<aws-elastic-ip>:3000`
+
+### Private Access via SSH Tunnel
+
+If you prefer to keep Grafana private, remove its public ingress in Terraform (see below) and access it via SSH tunnel instead:
+
+```bash
+ssh -i ~/.ssh/desofs-prod -L 3000:localhost:3000 ubuntu@<aws-elastic-ip>
+```
+
+Then open `http://localhost:3000` in your browser. If you changed the published port, replace both `3000` values with your `GRAFANA_PUBLISHED_PORT`.
+
+### Remove Public Access
+
+To remove public access to Grafana, set `allowed_grafana_cidrs = []` in `infrastructure/terraform/envs/prod/terraform.tfvars` and run `terraform apply`.
+You can still access Grafana through the SSH tunnel described above.
