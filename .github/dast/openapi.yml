@@ -7,27 +7,6 @@ servers:
 security:
   - bearerAuth: []
 paths:
-  /actuator/health:
-    get:
-      operationId: getHealth
-      security: []
-      responses:
-        "200":
-          description: Health status
-  /actuator/health/liveness:
-    get:
-      operationId: getLiveness
-      security: []
-      responses:
-        "200":
-          description: Liveness status
-  /actuator/health/readiness:
-    get:
-      operationId: getReadiness
-      security: []
-      responses:
-        "200":
-          description: Readiness status
   /api/auth/login:
     post:
       operationId: login

@@ -148,11 +148,11 @@ docker build --pull -f Dockerfile.prod -t desofs-api:local .
   - isolated internal overlay networking
 - `deployment/remote-deploy.sh` renders the Swarm stack with Doppler-managed variables, deploys the stack, validates service convergence, checks the readiness endpoint, and rolls back the API service if validation fails.
 
-The API health endpoints used for rollout validation are:
+The management health endpoints used for rollout validation are served on the management port (default `9090`):
 
-- `GET /actuator/health`
-- `GET /actuator/health/liveness`
-- `GET /actuator/health/readiness`
+- `GET http://<host>:9090/actuator/health`
+- `GET http://<host>:9090/actuator/health/liveness`
+- `GET http://<host>:9090/actuator/health/readiness`
 
 ### Run Tests
 

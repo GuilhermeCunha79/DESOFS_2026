@@ -25,3 +25,7 @@ app:
 
 bucket4j:
   cache-to-use: jcache
+
+management:
+  server:
+    port: 0

@@ -2,40 +2,51 @@ package com.desofs.project.config;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.boot.test.web.server.LocalManagementPort;
+import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.web.servlet.MockMvc;
+import java.util.Map;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
-@SpringBootTest
-@AutoConfigureMockMvc
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
 class ActuatorSecurityIT {
 
     @Autowired
-    private MockMvc mockMvc;
+    private TestRestTemplate restTemplate;
+
+    @LocalManagementPort
+    private int managementPort;
 
     @Test
     void livenessEndpoint_IsPublic() throws Exception {
-        mockMvc.perform(get("/actuator/health/liveness"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("UP"));
+        ResponseEntity<Map> response = restTemplate.getForEntity(
+            "http://localhost:" + managementPort + "/actuator/health/liveness", Map.class);
+
+        assertEquals(200, response.getStatusCode().value());
+        assertNotNull(response.getBody());
+        assertEquals("UP", response.getBody().get("status"));
     }
 
     @Test
     void readinessEndpoint_IsPublic() throws Exception {
-        mockMvc.perform(get("/actuator/health/readiness"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("UP"));
+        ResponseEntity<Map> response = restTemplate.getForEntity(
+            "http://localhost:" + managementPort + "/actuator/health/readiness", Map.class);
+
+        assertEquals(200, response.getStatusCode().value());
+        assertNotNull(response.getBody());
+        assertEquals("UP", response.getBody().get("status"));
     }
 
     @Test
     void nonHealthActuatorEndpoint_RemainsProtected() throws Exception {
-        mockMvc.perform(get("/actuator/env"))
-                .andExpect(status().isUnauthorized());
+        ResponseEntity<String> response = restTemplate.getForEntity(
+            "http://localhost:" + managementPort + "/actuator/env", String.class);
+
+        assertEquals(404, response.getStatusCode().value());
     }
 }
