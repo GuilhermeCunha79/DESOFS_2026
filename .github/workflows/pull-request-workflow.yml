@@ -163,7 +163,7 @@ jobs:
 
       - name: Publish Surefire report
         if: always()
-        uses: dorny/test-reporter@v1
+        uses: dorny/test-reporter@v3
         with:
           name: Surefire tests
           path: backend/target/surefire-reports/*.xml
@@ -213,7 +213,7 @@ jobs:
 
       - name: Publish Failsafe report
         if: always()
-        uses: dorny/test-reporter@v1
+        uses: dorny/test-reporter@v3
         with:
           name: Failsafe tests
           path: backend/target/failsafe-reports/TEST-*.xml
