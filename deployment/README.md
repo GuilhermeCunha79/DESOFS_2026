@@ -100,6 +100,8 @@ At minimum, the production Doppler config must provide values for:
 - `JWT_SECRET`
 - `RATE_LIMIT_REDIS_PASSWORD`
 - `TOKEN_REVOCATION_REDIS_PASSWORD`
+- `GRAFANA_ADMIN_USER`
+- `GRAFANA_ADMIN_PASSWORD`
 
 Optional but supported Doppler-managed overrides include:
 
@@ -119,6 +121,7 @@ Optional but supported Doppler-managed overrides include:
 - `RATE_LIMIT_REDIS_CONNECT_TIMEOUT`
 - `RATE_LIMIT_REDIS_SSL`
 - `APP_PUBLISHED_PORT`
+- `GRAFANA_PUBLISHED_PORT`
 - `JAVA_TOOL_OPTIONS` (for example, to set memory limits or GC options)
 
 For the default AWS security-group setup, set `APP_PUBLISHED_PORT=80`.
@@ -129,3 +132,8 @@ For the default AWS security-group setup, set `APP_PUBLISHED_PORT=80`.
 - The stack still runs two API replicas for zero-downtime updates and handle more potential load, but both replicas remain on the same host.
 - If the deployment validation fails, `remote-deploy.sh` triggers `docker service rollback` for the API service.
 - `remote-deploy.sh` performs a Docker runtime preflight and prints storage-driver diagnostics when image pull or unpack fails.
+
+## Observability Access
+
+- Grafana is published on port `3000` by default; override via `GRAFANA_PUBLISHED_PORT`.
+- The Grafana instance is pre-provisioned with Prometheus and Loki data sources and the DESOFS overview dashboard.
