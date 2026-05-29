@@ -75,14 +75,16 @@ wait_for_service_convergence() {
 
   while true; do
     local service_state
+    local desired_replicas
     service_state="$(docker service ls --format '{{.Name}} {{.Replicas}}' | awk -v name="${APP_SERVICE_NAME}" '$1 == name { print $2 }')"
+    desired_replicas="$(docker service inspect "${APP_SERVICE_NAME}" --format '{{.Spec.Mode.Replicated.Replicas}}' 2>/dev/null || true)"
 
-    if [[ "${service_state}" == "2/2" ]]; then
+    if [[ -n "${desired_replicas}" && "${service_state}" == "${desired_replicas}/${desired_replicas}" ]]; then
       return 0
     fi
 
     if (( $(date +%s) - start_time >= timeout_seconds )); then
-      echo "Timed out waiting for ${APP_SERVICE_NAME} to reach 2/2 replicas. Current state: ${service_state:-unknown}" >&2
+      echo "Timed out waiting for ${APP_SERVICE_NAME} to reach ${desired_replicas:-desired} replicas. Current state: ${service_state:-unknown}" >&2
       return 1
     fi
 
@@ -96,7 +98,7 @@ wait_for_healthcheck() {
   start_time="$(date +%s)"
 
   while true; do
-    if curl --fail --silent --show-error "${HEALTHCHECK_URL}" | grep -q '"status":"UP"'; then
+    if curl --fail --silent --show-error --connect-timeout 5 --max-time 10 "${HEALTHCHECK_URL}" | grep -q '"status":"UP"'; then
       return 0
     fi
 

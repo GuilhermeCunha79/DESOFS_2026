@@ -160,7 +160,7 @@ services:
     healthcheck:
       test:
         - CMD-SHELL
-        - wget -q -O - http://127.0.0.1:9090/actuator/health/readiness | grep -q '"status":"UP"'
+        - wget -q -O - http://127.0.0.1:${MANAGEMENT_PORT:-9090}/actuator/health/readiness | grep -q '"status":"UP"'
       interval: 30s
       timeout: 5s
       retries: 3
@@ -172,6 +172,10 @@ services:
         published: ${APP_PUBLISHED_PORT:-8080}
         protocol: tcp
         mode: ingress
+      - target: ${MANAGEMENT_PORT:-9090}
+        published: ${MANAGEMENT_PORT:-9090}
+        protocol: tcp
+        mode: ingress
     networks:
       - backend
     volumes:
@@ -181,7 +185,7 @@ services:
         tmpfs:
           size: 67108864
     deploy:
-      replicas: 2
+      replicas: ${APP_REPLICAS:-1}
       endpoint_mode: vip
       placement:
         constraints:
@@ -220,7 +224,7 @@ services:
     volumes:
       - prometheus-data:/prometheus
       - type: bind
-        source: ./deployment/observability/prometheus/prometheus.yml
+        source: ./observability/prometheus/prometheus.yml
         target: /etc/prometheus/prometheus.yml
         read_only: true
     deploy:
@@ -249,7 +253,7 @@ services:
     volumes:
       - loki-data:/loki
       - type: bind
-        source: ./deployment/observability/loki/loki.yml
+        source: ./observability/loki/loki.yml
         target: /etc/loki/loki.yml
         read_only: true
     deploy:
@@ -277,7 +281,7 @@ services:
       - backend
     volumes:
       - type: bind
-        source: ./deployment/observability/promtail/promtail.yml
+        source: ./observability/promtail/promtail.yml
         target: /etc/promtail/promtail.yml
         read_only: true
       - type: bind
@@ -320,15 +324,15 @@ services:
     volumes:
       - grafana-data:/var/lib/grafana
       - type: bind
-        source: ./deployment/observability/grafana/provisioning/datasources/datasources.yml
+        source: ./observability/grafana/provisioning/datasources/datasources.yml
         target: /etc/grafana/provisioning/datasources/datasources.yml
         read_only: true
       - type: bind
-        source: ./deployment/observability/grafana/provisioning/dashboards/dashboards.yml
+        source: ./observability/grafana/provisioning/dashboards/dashboards.yml
         target: /etc/grafana/provisioning/dashboards/dashboards.yml
         read_only: true
       - type: bind
-        source: ./deployment/observability/grafana/dashboards
+        source: ./observability/grafana/dashboards
         target: /var/lib/grafana/dashboards
         read_only: true
     deploy:
@@ -352,7 +356,6 @@ networks:
   backend:
     driver: overlay
     attachable: false
-    internal: true
 
 volumes:
   postgres-data:

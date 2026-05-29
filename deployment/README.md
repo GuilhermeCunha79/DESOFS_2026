@@ -122,6 +122,7 @@ Optional but supported Doppler-managed overrides include:
 - `RATE_LIMIT_REDIS_CONNECT_TIMEOUT`
 - `RATE_LIMIT_REDIS_SSL`
 - `APP_PUBLISHED_PORT`
+- `APP_REPLICAS`
 - `GRAFANA_PUBLISHED_PORT`
 - `MANAGEMENT_PORT`
 - `JAVA_TOOL_OPTIONS` (for example, to set memory limits or GC options)
@@ -133,7 +134,7 @@ For the default AWS security-group setup, set `APP_PUBLISHED_PORT=80`.
 ## Operational Notes
 
 - The API service is constrained to the Swarm manager node because the application currently uses local persistent storage for uploaded documents.
-- The stack still runs two API replicas for zero-downtime updates and handle more potential load, but both replicas remain on the same host.
+- The API service publishes application and management ports in host mode to avoid routing-mesh ambiguity on the single-node manager deployment. It defaults to one replica because fixed host ports cannot be shared by multiple replicas on the same node.
 - Actuator health and Prometheus metrics are served on the management port (default `9090`) and are not exposed on the public application port.
 - If the deployment validation fails, `remote-deploy.sh` triggers `docker service rollback` for the API service.
 - `remote-deploy.sh` performs a Docker runtime preflight and prints storage-driver diagnostics when image pull or unpack fails.
