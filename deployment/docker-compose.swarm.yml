@@ -171,11 +171,11 @@ services:
       - target: 8080
         published: ${APP_PUBLISHED_PORT:-8080}
         protocol: tcp
-        mode: ingress
+        mode: host
       - target: ${MANAGEMENT_PORT:-9090}
         published: ${MANAGEMENT_PORT:-9090}
         protocol: tcp
-        mode: ingress
+        mode: host
     networks:
       - backend
     volumes:
@@ -185,7 +185,7 @@ services:
         tmpfs:
           size: 67108864
     deploy:
-      replicas: 2
+      replicas: ${APP_REPLICAS:-1}
       endpoint_mode: vip
       placement:
         constraints:
@@ -198,7 +198,7 @@ services:
       update_config:
         parallelism: 1
         delay: 15s
-        order: start-first
+        order: stop-first
         failure_action: rollback
         monitor: 60s
       rollback_config:
@@ -356,7 +356,6 @@ networks:
   backend:
     driver: overlay
     attachable: false
-    internal: true
 
 volumes:
   postgres-data:
