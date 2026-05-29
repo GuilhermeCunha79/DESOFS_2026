@@ -41,7 +41,7 @@ This directory contains the production deployment assets used by the main GitHub
    ```
 
    Expected posture:
-
+   - Disable `live-restore` with `sudo nano /etc/docker/daemon.json` and change the `live-restore` value to `false` if it is `true`.
    - Docker Swarm is active.
    - Docker is not running in rootless mode.
    - The host storage backend supports Docker layer extraction without overlay mount permission errors.
