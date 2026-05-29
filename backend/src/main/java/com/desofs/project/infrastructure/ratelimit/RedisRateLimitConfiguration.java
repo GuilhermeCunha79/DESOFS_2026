@@ -12,6 +12,7 @@ import redis.clients.jedis.DefaultJedisClientConfig;
 import redis.clients.jedis.HostAndPort;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.JedisPool;
+import lombok.extern.slf4j.Slf4j;
 
 import java.time.Duration;
 
@@ -23,6 +24,7 @@ import java.time.Duration;
 @ConditionalOnClass(JedisPool.class)
 @ConditionalOnProperty(prefix = "bucket4j", name = "cache-to-use", havingValue = "redis-jedis")
 @EnableConfigurationProperties(RateLimitRedisProperties.class)
+@Slf4j
 public class RedisRateLimitConfiguration {
 
     private static final Duration DEFAULT_CONNECT_TIMEOUT = Duration.ofSeconds(1);
@@ -64,6 +66,8 @@ public class RedisRateLimitConfiguration {
         try (Jedis jedis = jedisPool.getResource()) {
             jedis.ping();
         } catch (RuntimeException ex) {
+            log.error("Failed to connect to Redis rate-limit store at {}:{}.",
+                    redisProperties.getHost(), redisProperties.getPort(), ex);
             jedisPool.close();
             throw new IllegalStateException("Unable to connect to the configured Redis rate-limit store", ex);
         }

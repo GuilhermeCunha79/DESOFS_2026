@@ -172,7 +172,7 @@ The DAST job:
 1. Downloads the validated backend JAR produced by the `build` job.
 2. Builds the same production-style runtime image using `backend/Dockerfile.prod`.
 3. Starts PostgreSQL, Redis, and the API through Docker Compose with generated CI-only runtime secrets.
-4. Waits for `GET /actuator/health/readiness` to report `UP`.
+4. Waits for `GET http://127.0.0.1:9090/actuator/health/readiness` (management port) to report `UP`.
 5. Authenticates as the seeded `bootstrap_admin` user to obtain a real JWT.
 6. Runs OWASP ZAP against the local API using the OpenAPI definition in `.github/dast/openapi.yml`.
 7. Injects the JWT into scan requests through ZAP's request-header replacer so protected endpoints are exercised as authenticated traffic.

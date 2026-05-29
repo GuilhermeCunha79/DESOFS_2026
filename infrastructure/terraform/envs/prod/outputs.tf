@@ -30,7 +30,12 @@ output "app_base_url" {
 
 output "healthcheck_url" {
   description = "Readiness endpoint that should be stored in the GitHub deployment secrets."
-  value       = format("http://%s%s/actuator/health/readiness", aws_eip.app_host.public_ip, var.app_published_port == 80 ? "" : format(":%d", var.app_published_port))
+  value       = format("http://127.0.0.1:%d/actuator/health/readiness", var.management_port)
+}
+
+output "grafana_url" {
+  description = "Public Grafana URL when Grafana ingress is enabled."
+  value       = format("http://%s:%d", aws_eip.app_host.public_ip, var.grafana_published_port)
 }
 
 output "ssh_known_hosts_command" {
@@ -44,7 +49,7 @@ output "github_actions_deploy_values" {
     AWS_SSH_HOST        = aws_eip.app_host.public_ip
     AWS_SSH_PORT        = 22
     AWS_SSH_USER        = local.ssh_user
-    AWS_HEALTHCHECK_URL = format("http://%s%s/actuator/health/readiness", aws_eip.app_host.public_ip, var.app_published_port == 80 ? "" : format(":%d", var.app_published_port))
+    AWS_HEALTHCHECK_URL = format("http://127.0.0.1:%d/actuator/health/readiness", var.management_port)
     DEPLOY_ROOT         = var.deploy_root
   }
 }

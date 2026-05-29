@@ -1,6 +1,7 @@
 package com.desofs.project.infrastructure.filesystem;
 
 import com.desofs.project.shared.exceptions.InvalidFilePathException;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -12,6 +13,7 @@ import java.nio.file.Paths;
 import java.nio.file.StandardOpenOption;
 
 @Service
+@Slf4j
 public class FileStorageService implements IFileStorageService {
 
     @Value("${app.file-storage.path:./uploads}")
@@ -27,6 +29,7 @@ public class FileStorageService implements IFileStorageService {
         try {
             Files.createDirectories(resolved);
         } catch (IOException e) {
+            log.error("Failed to create storage directory.", e);
             throw new RuntimeException("Failed to create storage directory", e);
         }
     }
@@ -42,6 +45,7 @@ public class FileStorageService implements IFileStorageService {
         try {
             Files.createDirectories(dirPath);
         } catch (IOException e) {
+            log.error("Failed to create storage directory for file storage.", e);
             throw new RuntimeException("Failed to create storage directory", e);
         }
 
@@ -53,6 +57,7 @@ public class FileStorageService implements IFileStorageService {
         try {
             Files.write(filePath, content, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
         } catch (IOException e) {
+            log.error("Failed to store file '{}' in directory '{}'.", filename, dirPath, e);
             throw new RuntimeException("Failed to store file", e);
         }
 
@@ -69,6 +74,7 @@ public class FileStorageService implements IFileStorageService {
         try {
             return Files.readAllBytes(resolved);
         } catch (IOException e) {
+            log.error("Failed to read stored file.", e);
             throw new RuntimeException("Failed to read file", e);
         }
     }
@@ -84,6 +90,7 @@ public class FileStorageService implements IFileStorageService {
         try {
             Files.deleteIfExists(resolved);
         } catch (IOException e) {
+            log.error("Failed to delete stored file.", e);
             throw new RuntimeException("Failed to delete file", e);
         }
     }

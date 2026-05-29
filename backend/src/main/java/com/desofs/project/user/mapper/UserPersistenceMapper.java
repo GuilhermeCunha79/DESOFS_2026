@@ -6,11 +6,13 @@ import com.desofs.project.user.dbSchema.UserEntity;
 import com.desofs.project.user.model.User;
 import org.hibernate.LazyInitializationException;
 import org.springframework.stereotype.Component;
+import lombok.extern.slf4j.Slf4j;
 
 import java.util.Set;
 import java.util.stream.Collectors;
 
 @Component
+@Slf4j
 public class UserPersistenceMapper {
 
     public User toDomain(UserEntity entity) {
@@ -23,6 +25,7 @@ public class UserPersistenceMapper {
                     .map(this::toDomainDepartmentShallow)
                     .collect(Collectors.toSet());
         } catch (LazyInitializationException ignored) {
+            log.debug("LazyInitializationException when mapping user departments for userId={}", entity.getId());
             departments = Set.of();
         }
         return User.builder()

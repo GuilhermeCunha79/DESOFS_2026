@@ -18,6 +18,7 @@ import com.desofs.project.user.model.Role;
 import com.desofs.project.user.model.User;
 import com.desofs.project.user.repositories.UserRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.beans.factory.annotation.Value;
@@ -36,6 +37,7 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class DocumentService implements IDocumentService {
 
     private final DocumentRepository documentRepository;
@@ -78,6 +80,8 @@ public class DocumentService implements IDocumentService {
         Document saved = documentRepository.save(document);
         auditService.log("UPLOAD", "Document", saved.getId().toString(), owner.getId(),
                 "File uploaded: " + originalFilename);
+        log.info("Document uploaded. documentId={}, ownerId={}, departmentId={}",
+            saved.getId(), owner.getId(), department == null ? "none" : department.getId());
         return documentDtoMapper.toDto(saved);
     }
 
@@ -112,6 +116,7 @@ public class DocumentService implements IDocumentService {
 
         auditService.log("DOWNLOAD", "Document", document.getId().toString(), user.getId(),
                 "Document downloaded: " + document.getFilename());
+        log.info("Document downloaded. documentId={}, userId={}", document.getId(), user.getId());
 
         return fileStorageService.readFile(document.getFilepath());
     }
@@ -179,6 +184,7 @@ public class DocumentService implements IDocumentService {
         Document saved = documentRepository.save(document);
         auditService.log("REPLACE", "Document", saved.getId().toString(), user.getId(),
                 "Document replaced: " + originalFilename);
+        log.info("Document replaced. documentId={}, userId={}", saved.getId(), user.getId());
 
         return documentDtoMapper.toDto(saved);
     }
@@ -200,6 +206,7 @@ public class DocumentService implements IDocumentService {
         documentRepository.delete(document);
         auditService.log("DELETE", "Document", id.toString(), user.getId(),
                 "Document deleted: " + document.getFilename());
+        log.info("Document deleted. documentId={}, userId={}", id, user.getId());
     }
 
     private Department resolveUploadDepartment(User owner, UUID departmentId) {
@@ -303,6 +310,7 @@ public class DocumentService implements IDocumentService {
             }
             name = fileName.toString();
         } catch (InvalidPathException ex) {
+            log.warn("Invalid filename input received; using fallback name.", ex);
             return "unnamed";
         }
         name = name.replaceAll("[^a-zA-Z0-9._\\-]", "_");

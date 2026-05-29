@@ -9,8 +9,10 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import redis.clients.jedis.JedisPool;
+import lombok.extern.slf4j.Slf4j;
 
 @Configuration(proxyBeanMethods = false)
+@Slf4j
 public class OperationalHealthConfiguration {
 
     @Bean
@@ -29,8 +31,10 @@ public class OperationalHealthConfiguration {
                 if ("PONG".equalsIgnoreCase(ping)) {
                     return Health.up().withDetail("backend", "redis-jedis").build();
                 }
+                log.warn("Rate-limit Redis health check returned unexpected ping response: {}", ping);
                 return Health.down().withDetail("backend", "redis-jedis").withDetail("ping", ping).build();
             } catch (RuntimeException ex) {
+                log.warn("Rate-limit Redis health check failed.", ex);
                 return Health.down(ex).withDetail("backend", "redis-jedis").build();
             }
         };
@@ -52,8 +56,10 @@ public class OperationalHealthConfiguration {
                 if ("PONG".equalsIgnoreCase(ping)) {
                     return Health.up().withDetail("backend", "redis").build();
                 }
+                log.warn("Token revocation Redis health check returned unexpected ping response: {}", ping);
                 return Health.down().withDetail("backend", "redis").withDetail("ping", ping).build();
             } catch (RuntimeException ex) {
+                log.warn("Token revocation Redis health check failed.", ex);
                 return Health.down(ex).withDetail("backend", "redis").build();
             }
         };

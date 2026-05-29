@@ -78,6 +78,34 @@ variable "app_published_port" {
   }
 }
 
+variable "grafana_published_port" {
+  description = "Public host port published for Grafana when enabled."
+  type        = number
+  default     = 3000
+
+  validation {
+    condition     = var.grafana_published_port >= 1 && var.grafana_published_port <= 65535
+    error_message = "grafana_published_port must be a valid TCP port."
+  }
+}
+
+variable "allowed_grafana_cidrs" {
+  description = "CIDR blocks allowed to reach the Grafana UI. Set to an empty list to keep Grafana private."
+  type        = list(string)
+  default     = []
+}
+
+variable "management_port" {
+  description = "Port used by the Spring Boot management server for readiness and metrics endpoints."
+  type        = number
+  default     = 9090
+
+  validation {
+    condition     = var.management_port >= 1 && var.management_port <= 65535
+    error_message = "management_port must be a valid TCP port."
+  }
+}
+
 variable "deployment_ssh_public_key" {
   description = "Public SSH key used for the EC2 key pair. The matching private key is stored in GitHub Actions as AWS_SSH_PRIVATE_KEY."
   type        = string

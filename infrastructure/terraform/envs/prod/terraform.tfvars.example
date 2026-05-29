@@ -16,11 +16,18 @@ allowed_app_cidrs = [
   "0.0.0.0/0"
 ]
 
+# Grafana public access (restrict to trusted IPs in production).
+allowed_grafana_cidrs = [
+  "0.0.0.0/0"
+]
+
 # Generate a dedicated deploy key pair and paste the public key here.
 deployment_ssh_public_key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIreplace-me-with-your-public-key desofs-prod"
 
 deploy_root        = "/opt/desofs-api"
 app_published_port = 8080
+grafana_published_port = 3000
+management_port = 9090
 
 common_tags = {
   Owner = "DESOFS Team"

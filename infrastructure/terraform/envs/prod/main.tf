@@ -126,6 +126,17 @@ resource "aws_vpc_security_group_ingress_rule" "app" {
   description       = "Public application ingress"
 }
 
+resource "aws_vpc_security_group_ingress_rule" "grafana" {
+  for_each = toset(var.allowed_grafana_cidrs)
+
+  security_group_id = aws_security_group.app.id
+  cidr_ipv4         = each.value
+  from_port         = var.grafana_published_port
+  ip_protocol       = "tcp"
+  to_port           = var.grafana_published_port
+  description       = "Grafana UI ingress"
+}
+
 resource "aws_vpc_security_group_egress_rule" "all" {
   security_group_id = aws_security_group.app.id
   cidr_ipv4         = "0.0.0.0/0"
