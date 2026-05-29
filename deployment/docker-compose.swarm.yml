@@ -171,11 +171,11 @@ services:
       - target: 8080
         published: ${APP_PUBLISHED_PORT:-8080}
         protocol: tcp
-        mode: host
+        mode: ingress
       - target: ${MANAGEMENT_PORT:-9090}
         published: ${MANAGEMENT_PORT:-9090}
         protocol: tcp
-        mode: host
+        mode: ingress
     networks:
       - backend
     volumes:
@@ -198,7 +198,7 @@ services:
       update_config:
         parallelism: 1
         delay: 15s
-        order: stop-first
+        order: start-first
         failure_action: rollback
         monitor: 60s
       rollback_config:
