@@ -1,0 +1,15 @@
+groups:
+  - name: desofs
+
+    rules:
+      - alert: ApplicationDown
+        expr: up{job="desofs-app"} == 0
+        for: 1m
+
+      - alert: PostgresDown
+        expr: up{job="postgres"} == 0
+        for: 1m
+
+      - alert: NodeDown
+        expr: up{job="node"} == 0
+        for: 1m
