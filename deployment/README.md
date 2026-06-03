@@ -168,7 +168,7 @@ You can still access Grafana through the SSH tunnel described above.
 
 ## CI Email Notifications
 
-The production GitHub Actions pipeline now sends an email notification after each deployment attempt indicating whether the deployment passed post-deploy validation or failed (and whether a rollback ran).
+The production GitHub Actions pipeline sends an email notification after each deployment attempt indicating whether the deployment passed post-deploy validation or failed (and whether a rollback ran).
 
 Notifications are created as GitHub Issues by the pipeline (no external secrets required).
 

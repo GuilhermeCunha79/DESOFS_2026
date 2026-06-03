@@ -960,9 +960,32 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v6
 
+      - name: Resolve production validation URLs
+        shell: bash
+        env:
+          AWS_HEALTHCHECK_URL: ${{ secrets.AWS_HEALTHCHECK_URL }}
+        run: |
+          set -euo pipefail
+
+          python3 - <<'PY' >> "${GITHUB_ENV}"
+          import os
+          from urllib.parse import urlsplit, urlunsplit
+
+          healthcheck_url = os.environ["AWS_HEALTHCHECK_URL"].strip()
+          if not healthcheck_url:
+              raise SystemExit("AWS_HEALTHCHECK_URL is required.")
+
+          parsed = urlsplit(healthcheck_url)
+          if not parsed.scheme or not parsed.netloc:
+              raise SystemExit("AWS_HEALTHCHECK_URL must be an absolute URL.")
+
+          base_url = urlunsplit((parsed.scheme, parsed.netloc, "", "", ""))
+          print(f"PERF_TARGET_URLS={healthcheck_url}")
+          print(f"SECURITY_BASE_URL={base_url}")
+          PY
+
       - name: Run production performance smoke tests
         env:
-          PERF_TARGET_URLS: ${{ secrets.PRODUCTION_PERF_URLS }}
           PERF_REQUESTS: "20"
           PERF_P95_MS: "2000"
           PERF_AVG_MS: "1200"
@@ -970,7 +993,6 @@ jobs:
 
       - name: Run production lightweight security tests
         env:
-          SECURITY_BASE_URL: ${{ secrets.PRODUCTION_API_BASE_URL }}
           SECURITY_PROTECTED_PATH: /api/users
           SECURITY_LOGIN_PATH: /api/auth/login
         run: python3 .github/scripts/post-deploy-security.py
@@ -1061,14 +1083,24 @@ jobs:
           fi
 
       - name: Create deployment alert issue
-        uses: peter-evans/create-issue@v4
-        with:
-          title: "Deployment ${{ steps.compute_status.outputs.version_tag }} — ${{ steps.compute_status.outputs.status }}"
-          body: |
+        uses: actions/github-script@v9
+        env:
+          ISSUE_TITLE: "Deployment ${{ steps.compute_status.outputs.version_tag }} — ${{ steps.compute_status.outputs.status }}"
+          ISSUE_BODY: |
             Deployment: ${{ steps.compute_status.outputs.version_tag }}
             Image: ${{ steps.compute_status.outputs.image_ref }}
             Status: ${{ steps.compute_status.outputs.status }}
             Reason: ${{ steps.compute_status.outputs.reason }}
             Workflow: ${{ github.workflow }} (run ${{ github.run_id }})
             Run URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          labels: deployment, alert
+        with:
+          script: |
+            const title = process.env.ISSUE_TITLE;
+            const body = process.env.ISSUE_BODY;
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title,
+              body,
+              labels: ['deployment','alert']
+            });
