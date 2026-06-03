@@ -51,15 +51,26 @@ jobs:
     name: Notify (create issue)
     runs-on: ubuntu-latest
     needs: [post-deploy-validation, rollback_on_failure]
+    if: always()
     steps:
       - name: Create GitHub Issue about simulated deployment
-        uses: peter-evans/create-issue@v4
-        with:
-          title: "Simulated deployment: ${{ needs.post-deploy-validation.result }}"
-          body: |
+        uses: actions/github-script@v9
+        env:
+          ISSUE_TITLE: "Simulated deployment: ${{ needs.post-deploy-validation.result }}"
+          ISSUE_BODY: |
             Simulated deployment run triggered manually.
 
             - Post-deploy-validation result: ${{ needs.post-deploy-validation.result }}
             - Rollback executed: ${{ needs.rollback_on_failure.result }}
             - Actor: ${{ github.actor }}
-          labels: deployment,simulation
+        with:
+          script: |
+            const title = process.env.ISSUE_TITLE;
+            const body = process.env.ISSUE_BODY;
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title,
+              body,
+              labels: ['deployment','simulation']
+            });
