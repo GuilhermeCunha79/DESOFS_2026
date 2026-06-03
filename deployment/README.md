@@ -4,6 +4,7 @@ This directory contains the production deployment assets used by the main GitHub
 
 - `docker-compose.swarm.yml`: Docker Swarm stack definition for PostgreSQL, Redis, and the DESOFS API.
 - `remote-deploy.sh`: Server-side deployment script that renders the stack with Doppler, deploys it to Swarm, validates readiness, and rolls back on failure.
+- `remote-rollback.sh`: Server-side rollback script that triggers a Swarm rollback for the API service and waits for readiness.
 
 ## Target Runtime
 
@@ -139,6 +140,10 @@ For the default AWS security-group setup, set `APP_PUBLISHED_PORT=80`.
 - If the deployment validation fails, `remote-deploy.sh` triggers `docker service rollback` for the API service.
 - `remote-deploy.sh` performs a Docker runtime preflight and prints storage-driver diagnostics when image pull or unpack fails.
 
+## Automated Rollback on Post-Deploy Validation Failure
+
+The production workflow runs post-deploy validation after a successful rollout. When those checks fail, the pipeline connects to the Swarm host and runs `remote-rollback.sh` to roll back the API service to the previous version and wait for readiness before the workflow finishes.
+
 ## Observability Access
 
 - Grafana is published on port `3000` by default; override via `GRAFANA_PUBLISHED_PORT`.
@@ -160,3 +165,13 @@ Then open `http://localhost:3000` in your browser. If you changed the published 
 
 To remove public access to Grafana, set `allowed_grafana_cidrs = []` in `infrastructure/terraform/envs/prod/terraform.tfvars` and run `terraform apply`.
 You can still access Grafana through the SSH tunnel described above.
+
+## CI Email Notifications
+
+The production GitHub Actions pipeline now sends an email notification after each deployment attempt indicating whether the deployment passed post-deploy validation or failed (and whether a rollback ran).
+
+Notifications are created as GitHub Issues by the pipeline (no external secrets required).
+
+The `notify-deployment` job opens an Issue on deployment result using `peter-evans/create-issue@v4`. Repository watchers and participants receive notifications according to their GitHub notification settings.
+
+These are used by the `notify-deployment` job in `.github/workflows/main-workflow.yml` which runs with `if: always()` so email is sent even when the pipeline fails.

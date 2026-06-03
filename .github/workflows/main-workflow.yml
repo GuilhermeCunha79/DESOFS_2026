@@ -15,6 +15,7 @@ permissions:
   contents: read
   pull-requests: read
   checks: write
+  issues: write
 
 env:
   JAVA_VERSION: "17"
@@ -946,3 +947,128 @@ jobs:
             "bash $(printf '%q' "${DEPLOY_ROOT}/deployment/remote-deploy.sh")"
 
           ssh -i "${HOME}/.ssh/id_deploy" -p "${SSH_PORT}" "${SSH_USER}@${SSH_HOST}" "${remote_command}"
+
+  post-deploy-validation:
+    name: post-deploy-validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs:
+      - deploy-production
+    environment: production
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v6
+
+      - name: Run production performance smoke tests
+        env:
+          PERF_TARGET_URLS: ${{ secrets.PRODUCTION_PERF_URLS }}
+          PERF_REQUESTS: "20"
+          PERF_P95_MS: "2000"
+          PERF_AVG_MS: "1200"
+        run: python3 .github/scripts/post-deploy-performance.py
+
+      - name: Run production lightweight security tests
+        env:
+          SECURITY_BASE_URL: ${{ secrets.PRODUCTION_API_BASE_URL }}
+          SECURITY_PROTECTED_PATH: /api/users
+          SECURITY_LOGIN_PATH: /api/auth/login
+        run: python3 .github/scripts/post-deploy-security.py
+
+  rollback-on-post-deploy-failure:
+    name: rollback-on-post-deploy-failure
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs:
+      - deploy-production
+      - post-deploy-validation
+    if: ${{ always() && needs.post-deploy-validation.result == 'failure' }}
+    environment: production
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v6
+
+      - name: Configure SSH trust and key material
+        shell: bash
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.AWS_SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.AWS_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+
+          install -d -m 700 "${HOME}/.ssh"
+          printf '%s\n' "${SSH_PRIVATE_KEY}" > "${HOME}/.ssh/id_deploy"
+          chmod 600 "${HOME}/.ssh/id_deploy"
+          printf '%s\n' "${SSH_KNOWN_HOSTS}" > "${HOME}/.ssh/known_hosts"
+          chmod 644 "${HOME}/.ssh/known_hosts"
+
+      - name: Trigger rollback on AWS Docker Swarm host
+        shell: bash
+        env:
+          SSH_HOST: ${{ secrets.AWS_SSH_HOST }}
+          SSH_PORT: ${{ secrets.AWS_SSH_PORT }}
+          SSH_USER: ${{ secrets.AWS_SSH_USER }}
+          DEPLOY_ROOT: ${{ env.DEPLOY_ROOT }}
+          STACK_NAME: ${{ env.STACK_NAME }}
+          HEALTHCHECK_URL: ${{ secrets.AWS_HEALTHCHECK_URL }}
+        run: |
+          set -euo pipefail
+
+          printf -v remote_command "%s " \
+            "STACK_NAME=$(printf '%q' "${STACK_NAME}")" \
+            "DEPLOY_ROOT=$(printf '%q' "${DEPLOY_ROOT}")" \
+            "HEALTHCHECK_URL=$(printf '%q' "${HEALTHCHECK_URL}")" \
+            "bash $(printf '%q' "${DEPLOY_ROOT}/deployment/remote-rollback.sh")"
+
+          ssh -i "${HOME}/.ssh/id_deploy" -p "${SSH_PORT}" "${SSH_USER}@${SSH_HOST}" "${remote_command}"
+
+  notify-deployment:
+    name: notify-deployment
+    runs-on: ubuntu-latest
+    needs:
+      - publish-container-image
+      - deploy-production
+      - post-deploy-validation
+      - rollback-on-post-deploy-failure
+    if: always()
+
+    steps:
+      - name: Determine deployment status
+        id: compute_status
+        env:
+          DEPLOY_RESULT: ${{ needs.deploy-production.result }}
+          VALIDATION_RESULT: ${{ needs.post-deploy-validation.result }}
+          ROLLBACK_RESULT: ${{ needs.rollback-on-post-deploy-failure.result }}
+          VERSION_TAG: ${{ needs.publish-container-image.outputs.version_tag }}
+          IMAGE_REF: ${{ needs.publish-container-image.outputs.image_ref }}
+        run: |
+          echo "deploy_result=${DEPLOY_RESULT}" >> "$GITHUB_OUTPUT"
+          echo "validation_result=${VALIDATION_RESULT}" >> "$GITHUB_OUTPUT"
+          echo "rollback_result=${ROLLBACK_RESULT}" >> "$GITHUB_OUTPUT"
+          echo "version_tag=${VERSION_TAG}" >> "$GITHUB_OUTPUT"
+          echo "image_ref=${IMAGE_REF}" >> "$GITHUB_OUTPUT"
+
+          if [ "${DEPLOY_RESULT}" != "success" ]; then
+            echo "status=failed" >> "$GITHUB_OUTPUT"
+            echo "reason=deploy_failed" >> "$GITHUB_OUTPUT"
+          elif [ "${VALIDATION_RESULT}" != "success" ]; then
+            echo "status=failed" >> "$GITHUB_OUTPUT"
+            echo "reason=validation_failed" >> "$GITHUB_OUTPUT"
+          else
+            echo "status=passed" >> "$GITHUB_OUTPUT"
+            echo "reason=ok" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Create deployment alert issue
+        uses: peter-evans/create-issue@v4
+        with:
+          title: "Deployment ${{ steps.compute_status.outputs.version_tag }} — ${{ steps.compute_status.outputs.status }}"
+          body: |
+            Deployment: ${{ steps.compute_status.outputs.version_tag }}
+            Image: ${{ steps.compute_status.outputs.image_ref }}
+            Status: ${{ steps.compute_status.outputs.status }}
+            Reason: ${{ steps.compute_status.outputs.reason }}
+            Workflow: ${{ github.workflow }} (run ${{ github.run_id }})
+            Run URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          labels: deployment, alert
