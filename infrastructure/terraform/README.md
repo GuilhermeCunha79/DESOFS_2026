@@ -85,13 +85,16 @@ The production environment under `envs/prod` creates:
 2. Store the private half of your SSH keypair in `AWS_SSH_PRIVATE_KEY`.
 3. Store the `ssh-keyscan` output in `AWS_SSH_KNOWN_HOSTS`.
 4. Store `terraform output -raw public_ip` in `AWS_SSH_HOST`.
-5. Store `terraform output -raw healthcheck_url` in `AWS_HEALTHCHECK_URL`.
+5. Store `terraform output -raw app_base_url` in `AWS_APP_BASE_URL`.
+   If `app_published_port` is not `80`, this value must include the port, for example `http://<public-app-host>:8080`.
+6. Store `terraform output -raw healthcheck_url` in `AWS_HEALTHCHECK_URL`.
 
    This output targets the management port on `127.0.0.1` because actuator endpoints are not exposed on the public application port.
-6. Store `terraform output -raw ssh_user` in `AWS_SSH_USER`.
-7. Store `22` in `AWS_SSH_PORT`.
-8. Ensure Doppler contains the production secrets required by `deployment/docker-compose.swarm.yml`, including `APP_PUBLISHED_PORT=80` unless you intentionally choose another port.
-9. If you enabled public Grafana access, use `terraform output -raw grafana_url` to confirm the reachable URL.
+7. Store `terraform output -raw ssh_user` in `AWS_SSH_USER`.
+8. Store `22` in `AWS_SSH_PORT`.
+9. Ensure Doppler contains the production secrets required by `deployment/docker-compose.swarm.yml`, including `APP_PUBLISHED_PORT=80` unless you intentionally choose another port.
+   If you intentionally choose another port, keep Terraform `app_published_port`, Doppler `APP_PUBLISHED_PORT`, and GitHub `AWS_APP_BASE_URL` aligned.
+10. If you enabled public Grafana access, use `terraform output -raw grafana_url` to confirm the reachable URL.
 
 ## Validation Commands
 
