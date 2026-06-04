@@ -1081,6 +1081,9 @@ jobs:
     if: always()
 
     steps:
+      - name: Checkout source
+        uses: actions/checkout@v6
+
       - name: Determine deployment status
         id: compute_status
         env:
@@ -1120,12 +1123,75 @@ jobs:
             Run URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
         with:
           script: |
+            const fs = require('fs');
             const title = process.env.ISSUE_TITLE;
             const body = process.env.ISSUE_BODY;
-            await github.rest.issues.create({
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+
+            function readCodeOwners() {
+              const candidatePaths = [
+                '.github/CODEOWNERS',
+                'CODEOWNERS',
+                'docs/CODEOWNERS',
+              ];
+
+              for (const candidatePath of candidatePaths) {
+                if (fs.existsSync(candidatePath)) {
+                  return fs.readFileSync(candidatePath, 'utf8');
+                }
+              }
+
+              return '';
+            }
+
+            function parseCodeOwnerMentions(contents) {
+              const owners = [];
+
+              for (const rawLine of contents.split(/\r?\n/)) {
+                const line = rawLine.split('#')[0].trim();
+                if (!line) {
+                  continue;
+                }
+
+                const parts = line.split(/\s+/);
+                for (const part of parts.slice(1)) {
+                  if (part.startsWith('@')) {
+                    owners.push(part);
+                  }
+                }
+              }
+
+              return [...new Set(owners)];
+            }
+
+            const codeOwnerMentions = parseCodeOwnerMentions(readCodeOwners());
+            const assignableUsers = codeOwnerMentions
+              .filter(mention => /^@[A-Za-z0-9-]+$/.test(mention))
+              .map(mention => mention.slice(1));
+
+            const codeOwnersSection = codeOwnerMentions.length > 0
+              ? `\n\nCode owner reviewers: ${codeOwnerMentions.join(' ')}`
+              : '\n\nCode owner reviewers: none found in CODEOWNERS.';
+
+            const issue = await github.rest.issues.create({
               owner: context.repo.owner,
               repo: context.repo.repo,
               title,
-              body,
+              body: `${body}${codeOwnersSection}`,
               labels: ['deployment','alert']
             });
+
+            if (assignableUsers.length > 0) {
+              try {
+                await github.rest.issues.addAssignees({
+                  owner,
+                  repo,
+                  issue_number: issue.data.number,
+                  assignees: assignableUsers,
+                });
+                core.info(`Assigned deployment issue to CODEOWNERS users: ${assignableUsers.join(', ')}`);
+              } catch (error) {
+                core.warning(`Could not assign CODEOWNERS users to deployment issue: ${error.message}`);
+              }
+            }
