@@ -29,7 +29,7 @@ output "app_base_url" {
 }
 
 output "healthcheck_url" {
-  description = "Readiness endpoint that should be stored in the GitHub deployment secrets."
+  description = "EC2-local readiness endpoint used by the remote deployment and rollback scripts."
   value       = format("http://127.0.0.1:%d/actuator/health/readiness", var.management_port)
 }
 
@@ -49,6 +49,7 @@ output "github_actions_deploy_values" {
     AWS_SSH_HOST        = aws_eip.app_host.public_ip
     AWS_SSH_PORT        = 22
     AWS_SSH_USER        = local.ssh_user
+    AWS_APP_BASE_URL    = format("http://%s%s", aws_eip.app_host.public_ip, var.app_published_port == 80 ? "" : format(":%d", var.app_published_port))
     AWS_HEALTHCHECK_URL = format("http://127.0.0.1:%d/actuator/health/readiness", var.management_port)
     DEPLOY_ROOT         = var.deploy_root
   }
