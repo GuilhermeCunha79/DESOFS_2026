@@ -178,6 +178,6 @@ The production GitHub Actions pipeline sends an email notification after each de
 
 Notifications are created as GitHub Issues by the pipeline (no external secrets required).
 
-The `notify-deployment` job opens an Issue on deployment result using `peter-evans/create-issue@v4`. Repository watchers and participants receive notifications according to their GitHub notification settings.
+The `notify-deployment` job opens an Issue on deployment result using `actions/github-script`. It mentions all CODEOWNERS in the issue body as deployment reviewers and attempts to assign individual CODEOWNERS users to the issue. Repository watchers and participants receive notifications according to their GitHub notification settings.
 
 These are used by the `notify-deployment` job in `.github/workflows/main-workflow.yml` which runs with `if: always()` so email is sent even when the pipeline fails.
