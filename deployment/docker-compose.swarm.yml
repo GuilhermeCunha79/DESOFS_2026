@@ -227,6 +227,10 @@ services:
         source: ./observability/prometheus/prometheus.yml
         target: /etc/prometheus/prometheus.yml
         read_only: true
+      - type: bind
+        source: ./observability/prometheus/rules
+        target: /etc/prometheus/rules
+        read_only: true
     deploy:
       placement:
         constraints:
@@ -351,6 +355,41 @@ services:
         reservations:
           cpus: "0.15"
           memory: 192M
+
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.15.0
+    environment:
+      DATA_SOURCE_NAME: "postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@desofs_stack_db:5432/${POSTGRES_DB}?sslmode=disable"
+    networks:
+      - backend
+    deploy:
+      placement:
+        constraints:
+          - node.role == manager
+      restart_policy:
+        condition: on-failure
+        delay: 10s
+        max_attempts: 3
+        window: 60s
+
+  node-exporter:
+    image: prom/node-exporter:v1.8.1
+    command:
+      - --path.rootfs=/host
+    volumes:
+      - type: bind
+        source: /
+        target: /host
+        read_only: true
+    networks:
+      - backend
+    deploy:
+      mode: global
+      restart_policy:
+        condition: on-failure
+        delay: 10s
+        max_attempts: 3
+        window: 60s
 
 networks:
   backend:
