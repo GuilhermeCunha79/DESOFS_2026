@@ -252,7 +252,8 @@ Mandatory security and quality gates are enforced with GitHub Actions:
 - `AWS_SSH_USER`: SSH user exposed by the EC2 image, currently `ubuntu`.
 - `AWS_SSH_PRIVATE_KEY`: Private key matching the public key provided to Terraform as `deployment_ssh_public_key`.
 - `AWS_SSH_KNOWN_HOSTS`: Pinned `known_hosts` entry generated after `terraform apply`, for example with `ssh-keyscan -H $(terraform output -raw public_ip)`.
-- `AWS_HEALTHCHECK_URL`: URL checked after deployment, typically `terraform output -raw healthcheck_url`.
+- `AWS_APP_BASE_URL`: Public application base URL used by GitHub-hosted post-deploy validation, typically `terraform output -raw app_base_url`. Include the public port when it is not `80`, for example `http://<public-app-host>:8080`.
+- `AWS_HEALTHCHECK_URL`: EC2-local readiness URL used by the remote deploy and rollback scripts, typically `terraform output -raw healthcheck_url`.
 - `DOPPLER_PROJECT`: Doppler project name used for deployment-time secret injection.
 - `DOPPLER_CONFIG`: Doppler config/environment name used for deployment.
 - `DOPPLER_TOKEN`: Doppler service token used by the deployment workflow to render the production stack securely.

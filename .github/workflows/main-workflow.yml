@@ -963,24 +963,48 @@ jobs:
       - name: Resolve production validation URLs
         shell: bash
         env:
-          AWS_HEALTHCHECK_URL: ${{ secrets.AWS_HEALTHCHECK_URL }}
+          AWS_APP_BASE_URL: ${{ secrets.AWS_APP_BASE_URL }}
+          AWS_SSH_HOST: ${{ secrets.AWS_SSH_HOST }}
         run: |
           set -euo pipefail
 
           python3 - <<'PY' >> "${GITHUB_ENV}"
+          import ipaddress
           import os
           from urllib.parse import urlsplit, urlunsplit
 
-          healthcheck_url = os.environ["AWS_HEALTHCHECK_URL"].strip()
-          if not healthcheck_url:
-              raise SystemExit("AWS_HEALTHCHECK_URL is required.")
+          def is_loopback(hostname):
+              if hostname in {"localhost", "localhost."}:
+                  return True
+              try:
+                  return ipaddress.ip_address(hostname).is_loopback
+              except ValueError:
+                  return False
 
-          parsed = urlsplit(healthcheck_url)
-          if not parsed.scheme or not parsed.netloc:
-              raise SystemExit("AWS_HEALTHCHECK_URL must be an absolute URL.")
+          def normalize_base_url(raw_value, name):
+              parsed = urlsplit(raw_value)
+              if not parsed.scheme or not parsed.netloc:
+                  raise SystemExit(f"{name} must be an absolute URL.")
+              if is_loopback(parsed.hostname or ""):
+                  raise SystemExit(
+                      f"{name} must be reachable from GitHub-hosted runners; got loopback host {parsed.hostname}."
+                  )
+              path = parsed.path.rstrip("/")
+              return urlunsplit((parsed.scheme, parsed.netloc, path, "", ""))
 
-          base_url = urlunsplit((parsed.scheme, parsed.netloc, "", "", ""))
-          print(f"PERF_TARGET_URLS={healthcheck_url}")
+          def join_url(base_url, path):
+              return f"{base_url.rstrip('/')}/{path.lstrip('/')}"
+
+          app_base_url = os.environ.get("AWS_APP_BASE_URL", "").strip()
+          if not app_base_url:
+              ssh_host = os.environ.get("AWS_SSH_HOST", "").strip()
+              if not ssh_host:
+                  raise SystemExit("AWS_APP_BASE_URL is required when AWS_SSH_HOST is not set.")
+              app_base_url = f"http://{ssh_host}"
+
+          base_url = normalize_base_url(app_base_url, "AWS_APP_BASE_URL")
+
+          print(f"PERF_TARGET_URLS={join_url(base_url, '/api/users')}")
           print(f"SECURITY_BASE_URL={base_url}")
           PY
 
@@ -989,6 +1013,7 @@ jobs:
           PERF_REQUESTS: "20"
           PERF_P95_MS: "2000"
           PERF_AVG_MS: "1200"
+          PERF_SUCCESS_STATUSES: "401,403"
         run: python3 .github/scripts/post-deploy-performance.py
 
       - name: Run production lightweight security tests

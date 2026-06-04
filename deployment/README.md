@@ -78,8 +78,11 @@ Use the Terraform outputs to populate the matching GitHub secrets:
 - `terraform output -raw public_ip` -> `AWS_SSH_HOST`
 - `terraform output -raw ssh_user` -> `AWS_SSH_USER`
 - `22` -> `AWS_SSH_PORT`
-- `terraform output -raw healthcheck_url` -> `AWS_HEALTHCHECK_URL`
+- `terraform output -raw app_base_url` -> `AWS_APP_BASE_URL`
+- `terraform output -raw healthcheck_url` -> `AWS_HEALTHCHECK_URL` for EC2-local deploy and rollback readiness checks
 - `ssh-keyscan -H "$(terraform output -raw public_ip)"` -> `AWS_SSH_KNOWN_HOSTS`
+
+`AWS_APP_BASE_URL` must point to the public application port reachable from GitHub-hosted runners. If the application is published on `8080`, use a value like `http://<aws-elastic-ip>:8080`; the fallback `http://AWS_SSH_HOST` only works when the application is publicly reachable on port `80`.
 
 ## Why the Deployment Script Renders Then Uses `docker stack deploy`
 
@@ -131,12 +134,15 @@ Optional but supported Doppler-managed overrides include:
 Keep `MANAGEMENT_PORT` aligned with the `management_port` value in Terraform so deployment health checks remain consistent.
 
 For the default AWS security-group setup, set `APP_PUBLISHED_PORT=80`.
+If you intentionally expose the application on another port, keep Terraform `app_published_port`, Doppler `APP_PUBLISHED_PORT`, and the GitHub secret `AWS_APP_BASE_URL` aligned. For example, with port `8080`, Terraform should open `8080`, Doppler should set `APP_PUBLISHED_PORT=8080`, and `AWS_APP_BASE_URL` should be `http://<aws-elastic-ip>:8080`.
 
 ## Operational Notes
 
 - The API service is constrained to the Swarm manager node because the application currently uses local persistent storage for uploaded documents.
 - The API service publishes application and management ports in host mode to avoid routing-mesh ambiguity on the single-node manager deployment. It defaults to one replica because fixed host ports cannot be shared by multiple replicas on the same node.
 - Actuator health and Prometheus metrics are served on the management port (default `9090`) and are not exposed on the public application port.
+- GitHub-hosted post-deploy validation uses `AWS_APP_BASE_URL` to reach the public application port. It must not use the EC2-local `AWS_HEALTHCHECK_URL`.
+- A quick external validation is `curl -i <AWS_APP_BASE_URL>/api/users`; a reachable deployment should return `401` or `403` without a connection timeout.
 - If the deployment validation fails, `remote-deploy.sh` triggers `docker service rollback` for the API service.
 - `remote-deploy.sh` performs a Docker runtime preflight and prints storage-driver diagnostics when image pull or unpack fails.
 

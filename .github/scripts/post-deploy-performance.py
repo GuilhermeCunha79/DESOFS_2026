@@ -29,6 +29,32 @@ def parse_urls(raw_value):
     return [value for value in parts if value]
 
 
+def parse_status_ranges(raw_value):
+    if not raw_value:
+        return [(200, 299)]
+
+    ranges = []
+    for part in re.split(r"[,\s]+", raw_value.strip()):
+        if not part:
+            continue
+        if "-" in part:
+            start_text, end_text = part.split("-", 1)
+            start = int(start_text)
+            end = int(end_text)
+        else:
+            start = int(part)
+            end = start
+        if start < 100 or end > 599 or start > end:
+            raise ValueError(f"invalid HTTP status range: {part}")
+        ranges.append((start, end))
+
+    return ranges or [(200, 299)]
+
+
+def status_is_success(status, status_ranges):
+    return any(start <= status <= end for start, end in status_ranges)
+
+
 def percentile(values, pct):
     if not values:
         return None
@@ -69,6 +95,12 @@ def main():
         print("PERF_TARGET_URLS is required and must contain at least one URL.")
         sys.exit(1)
 
+    try:
+        success_status_ranges = parse_status_ranges(os.getenv("PERF_SUCCESS_STATUSES"))
+    except ValueError as exc:
+        print(f"PERF_SUCCESS_STATUSES is invalid: {exc}")
+        sys.exit(1)
+
     request_count = parse_int(os.getenv("PERF_REQUESTS"), 20)
     warmup_count = parse_int(os.getenv("PERF_WARMUP"), 1)
     avg_limit_ms = parse_float(os.getenv("PERF_AVG_MS"), 1200.0)
@@ -103,9 +135,9 @@ def main():
             if status is None:
                 request_failures += 1
                 failure_counts[f"{url}: request failed ({error})"] += 1
-            elif status < 200 or status >= 300:
+            elif not status_is_success(status, success_status_ranges):
                 request_failures += 1
-                failure_counts[f"{url}: status {status}"] += 1
+                failure_counts[f"{url}: unexpected status {status}"] += 1
             else:
                 durations.append(elapsed_ms)
 
