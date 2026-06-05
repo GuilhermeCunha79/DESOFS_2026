@@ -4,6 +4,7 @@ import com.desofs.project.department.dbSchema.DepartmentEntity;
 import com.desofs.project.department.model.Department;
 import com.desofs.project.document.dbSchema.DocumentEntity;
 import com.desofs.project.document.model.Document;
+import com.desofs.project.document.model.DocumentMetadata;
 import com.desofs.project.user.dbSchema.UserEntity;
 import com.desofs.project.user.model.User;
 import org.springframework.stereotype.Component;
@@ -17,10 +18,11 @@ public class DocumentPersistenceMapper {
         }
         return Document.builder()
                 .id(entity.getId())
-                .filename(entity.getFilename())
-                .filepath(entity.getFilepath())
-                .contentType(entity.getContentType())
-                .size(entity.getSize())
+                .metadata(new DocumentMetadata(
+                        entity.getFilename(),
+                        entity.getFilepath(),
+                        entity.getContentType(),
+                        entity.getSize()))
                 .owner(toDomainUserShallow(entity.getOwner()))
                 .department(toDomainDepartmentShallow(entity.getDepartment()))
                 .createdAt(entity.getCreatedAt())
@@ -33,10 +35,10 @@ public class DocumentPersistenceMapper {
         }
         return DocumentEntity.builder()
                 .id(domain.getId())
-                .filename(domain.getFilename())
-                .filepath(domain.getFilepath())
-                .contentType(domain.getContentType())
-                .size(domain.getSize())
+                .filename(domain.getMetadata().filename())
+                .filepath(domain.getMetadata().filepath())
+                .contentType(domain.getMetadata().contentType())
+                .size(domain.getMetadata().size())
                 .owner(toUserEntityRef(domain.getOwner()))
                 .department(toDepartmentEntityRef(domain.getDepartment()))
                 .createdAt(domain.getCreatedAt())
