@@ -11,7 +11,7 @@ import java.util.UUID;
 
 @Getter
 @EqualsAndHashCode
-public class Document {
+public final class Document {
     private UUID id;
     private DocumentMetadata metadata;
     private User owner;
