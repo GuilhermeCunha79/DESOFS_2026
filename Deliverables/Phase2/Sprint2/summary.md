@@ -29,7 +29,8 @@ The current Sprint 2 delivery covers:
 2. `SDR-011` post-deployment validation tests after production deployment.
 3. `SDR-012` automated rollback after failed post-deployment validation.
 4. Deployment alert issue evidence with CODEOWNERS notification/assignment.
-5. Placeholders for the remaining Sprint 2 operational and domain-validation work.
+5. `SR-022` domain validation value objects for document metadata and audit fields.
+6. Placeholders for the remaining Sprint 2 operational and domain-validation work.
 
 ## 3. Current Delivered Artifacts
 
@@ -45,6 +46,10 @@ The current Sprint 2 delivery covers:
 - [../../../infrastructure/terraform/envs/prod/outputs.tf](../../../infrastructure/terraform/envs/prod/outputs.tf)
 - [images/deployment-notification-issue-list.png](images/deployment-notification-issue-list.png)
 - [images/deployment-notification-issue-details.png](images/deployment-notification-issue-details.png)
+- [../../../backend/src/main/java/com/desofs/project/document/model/DocumentMetadata.java](../../../backend/src/main/java/com/desofs/project/document/model/DocumentMetadata.java)
+- [../../../backend/src/main/java/com/desofs/project/audit/model/AuditFields.java](../../../backend/src/main/java/com/desofs/project/audit/model/AuditFields.java)
+- [../../../backend/src/test/java/com/desofs/project/document/model/DocumentTest.java](../../../backend/src/test/java/com/desofs/project/document/model/DocumentTest.java)
+- [../../../backend/src/test/java/com/desofs/project/audit/model/AuditLogTest.java](../../../backend/src/test/java/com/desofs/project/audit/model/AuditLogTest.java)
 
 ## 4. Sprint 2 Evidence Register
 
@@ -59,7 +64,8 @@ The current Sprint 2 delivery covers:
 | Grafana logging and observability integration | `NFR-011` | Placeholder: add Grafana dashboard/log evidence when complete. |
 | Automated volume backups | `NFR-012` | Placeholder: add backup script, schedule, restore command, and restore evidence when complete. |
 | Structured application logging | `NFR-013` | Placeholder: add logging configuration and parsed log evidence when complete. |
-| Domain validation value objects | `SR-021`, `SR-022` | Placeholder: add value object classes, mapper updates, and test evidence when complete. |
+| Domain validation value objects for user and department | `SR-021` | Placeholder: add value object classes, mapper updates, and test evidence when complete. |
+| Domain validation value objects for document and audit | `SR-022`, `SR-008`, `SR-010` | [DocumentMetadata](../../../backend/src/main/java/com/desofs/project/document/model/DocumentMetadata.java), [AuditFields](../../../backend/src/main/java/com/desofs/project/audit/model/AuditFields.java), mapper hydration in [DocumentPersistenceMapper](../../../backend/src/main/java/com/desofs/project/document/mapper/DocumentPersistenceMapper.java) and [AuditPersistenceMapper](../../../backend/src/main/java/com/desofs/project/audit/mapper/AuditPersistenceMapper.java), invalid-object tests in [DocumentTest](../../../backend/src/test/java/com/desofs/project/document/model/DocumentTest.java), [AuditLogTest](../../../backend/src/test/java/com/desofs/project/audit/model/AuditLogTest.java), [DocumentPersistenceMapperTest](../../../backend/src/test/java/com/desofs/project/document/mapper/DocumentPersistenceMapperTest.java), and [AuditPersistenceMapperTest](../../../backend/src/test/java/com/desofs/project/audit/mapper/AuditPersistenceMapperTest.java). |
 | Additional security-focused tests | `SDR-014`, `SDR-008` | Placeholder: add JUnit/MockMvc deny-path tests and CI evidence when complete. |
 
 ## 5. Current Consolidated Evidence
@@ -116,6 +122,21 @@ The `notify-deployment` job creates a GitHub Issue after deployment status is co
 
 ![Deployment notification issue details](images/deployment-notification-issue-details.png)
 
+### SR-022 - Domain Validation Value Objects For Document And Audit
+
+`SR-022` is implemented through domain value objects for document metadata and audit fields:
+
+- `DocumentMetadata` validates filename, filepath, content type length, and non-negative document size before a `Document` can be constructed or updated.
+- `AuditFields` validates actor, action, target entity type, target id, optional details, and timestamp before an `AuditLog` can be constructed or hydrated from persistence.
+- `DocumentPersistenceMapper` and `AuditPersistenceMapper` now create these value objects when loading database entities into domain models, so invalid persisted rows are rejected at the domain boundary instead of silently flowing through services.
+
+Local validation evidence collected during Sprint 2:
+
+- `mvn -B -ntp -f backend/pom.xml test` passed with 37 tests, 0 failures, and 0 errors.
+- Negative-path tests cover invalid document metadata, incomplete audit fields, and invalid mapper hydration.
+
+Acceptance status: invalid document and audit domain objects are rejected before persistence-facing domain objects are returned to services.
+
 ## 6. Sprint 2 Placeholders For Remaining Evidence
 
 - `NFR-010 Production Prometheus monitoring`: add Prometheus deployment evidence, scrape target evidence, and dashboard/screenshot references.
@@ -123,7 +144,6 @@ The `notify-deployment` job creates a GitHub Issue after deployment status is co
 - `NFR-012 Automated volume backups`: add backup script references, schedule configuration, and restore verification output.
 - `NFR-013 Structured application logging`: add logging configuration references and evidence that logs are parseable by the observability stack.
 - `SR-021 Domain validation value objects (User, Department)`: add implementation references and invalid-object test evidence.
-- `SR-022 Domain validation value objects (Document, Audit)`: add implementation references and invalid-object test evidence.
 - `SDR-014 Additional security-focused tests`: add new deny-path/security test references and CI evidence.
 
 ## 7. Sprint 2 Handoff Priorities

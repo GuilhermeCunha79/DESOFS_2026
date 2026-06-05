@@ -1,6 +1,7 @@
 package com.desofs.project.audit.mapper;
 
 import com.desofs.project.audit.dbSchema.AuditLogEntity;
+import com.desofs.project.audit.model.AuditFields;
 import com.desofs.project.audit.model.AuditLog;
 import org.springframework.stereotype.Component;
 
@@ -12,12 +13,13 @@ public class AuditPersistenceMapper {
         }
         return AuditLog.builder()
                 .id(entity.getId())
-                .action(entity.getAction())
-                .entityType(entity.getEntityType())
-                .entityId(entity.getEntityId())
-                .userId(entity.getUserId())
-                .details(entity.getDetails())
-                .timestamp(entity.getTimestamp())
+                .fields(new AuditFields(
+                        entity.getAction(),
+                        entity.getEntityType(),
+                        entity.getEntityId(),
+                        entity.getUserId(),
+                        entity.getDetails(),
+                        entity.getTimestamp()))
                 .build();
     }
 
@@ -27,12 +29,12 @@ public class AuditPersistenceMapper {
         }
         return AuditLogEntity.builder()
                 .id(log.getId())
-                .action(log.getAction())
-                .entityType(log.getEntityType())
-                .entityId(log.getEntityId())
-                .userId(log.getUserId())
-                .details(log.getDetails())
-                .timestamp(log.getTimestamp())
+                .action(log.getFields().action())
+                .entityType(log.getFields().entityType())
+                .entityId(log.getFields().entityId())
+                .userId(log.getFields().userId())
+                .details(log.getFields().details())
+                .timestamp(log.getFields().timestamp())
                 .build();
     }
 }
