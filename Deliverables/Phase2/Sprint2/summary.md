@@ -122,6 +122,28 @@ The `notify-deployment` job creates a GitHub Issue after deployment status is co
 
 ![Deployment notification issue details](images/deployment-notification-issue-details.png)
 
+### SDR-013 - Engineering Guidelines Updates
+
+`SDR-013` is implemented through the Sprint 2 updates to [guidelines.md](guidelines.md). The goal was to make local 
+secure-development checks easy for a new developer to reproduce before opening a pull request.
+
+The updated guidelines document:
+
+- SonarLint/SonarQube for IDE setup for Visual Studio Code and IntelliJ IDEA;
+- connected mode with organization `desofs2026-wed-ffs-2` and project key `desofs2026-wed-ffs-2_desofs2026-wed-ffs-2`;
+- the need to build the backend once so SonarLint has Java bytecode for deeper analysis;
+- local OWASP Dependency-Check execution with `NVD_API_KEY`;
+- generated report locations under `backend/target`;
+- the rule that High or Critical dependency findings are blocking unless an exception is documented and approved;
+- local testing expectations for security-relevant changes, including negative-path cases such as `401`, `403`, forbidden 
+object access, and invalid input.
+
+Project impact: developers can catch static-analysis issues, dependency vulnerabilities, and missing security tests 
+earlier, reducing failed CI runs and keeping local development aligned with the mandatory pipeline gates.
+
+Acceptance status: the SonarLint and Dependency-Check setup steps are documented with the project identifiers and commands 
+needed for a new developer to follow them.
+
 ### SR-022 - Domain Validation Value Objects For Document And Audit
 
 `SR-022` is implemented through domain value objects for document metadata and audit fields:
