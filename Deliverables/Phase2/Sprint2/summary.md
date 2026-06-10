@@ -35,7 +35,6 @@ The current Sprint 2 delivery covers:
 ## 3. Current Delivered Artifacts
 
 - [Planning.md](Planning.md)
-- [guidelines.md](guidelines.md)
 - [../../../.github/workflows/main-workflow.yml](../../../.github/workflows/main-workflow.yml)
 - [../../../.github/scripts/post-deploy-performance.py](../../../.github/scripts/post-deploy-performance.py)
 - [../../../.github/scripts/post-deploy-security.py](../../../.github/scripts/post-deploy-security.py)
@@ -61,7 +60,6 @@ The current Sprint 2 delivery covers:
 | Public production validation URL configuration | `SDR-011`, `NFR-009` | `AWS_APP_BASE_URL` handling in [main-workflow.yml](../../../.github/workflows/main-workflow.yml), [Terraform outputs](../../../infrastructure/terraform/envs/prod/outputs.tf), [deployment README](../../../deployment/README.md) |
 | Automated rollback after validation failure | `SDR-012`, `SDR-011` | `rollback-on-post-deploy-failure` job in [main-workflow.yml](../../../.github/workflows/main-workflow.yml), [remote-rollback.sh](../../../deployment/remote-rollback.sh), Swarm rollback settings in [docker-compose.swarm.yml](../../../deployment/docker-compose.swarm.yml) |
 | Deployment alert and CODEOWNERS notification evidence | `SDR-011`, `SDR-012`, `SDR-009`, `SDR-010` | `notify-deployment` job in [main-workflow.yml](../../../.github/workflows/main-workflow.yml), [issue list screenshot](images/deployment-notification-issue-list.png), [issue details screenshot](images/deployment-notification-issue-details.png) |
-| Engineering guidelines updates | `SDR-013`, `SDR-005`, `SDR-006`, `SDR-007` | [guidelines.md](guidelines.md), with reproducible SonarLint connected-mode setup, local OWASP Dependency-Check usage, security finding triage expectations, and local quality gate guidance. |
 | Production Prometheus monitoring | `NFR-010` | Placeholder: add Prometheus UI/dashboard evidence and scrape configuration references when complete. |
 | Grafana logging and observability integration | `NFR-011` | Placeholder: add Grafana dashboard/log evidence when complete. |
 | Automated volume backups | `NFR-012` | Placeholder: add backup script, schedule, restore command, and restore evidence when complete. |
@@ -123,24 +121,6 @@ The `notify-deployment` job creates a GitHub Issue after deployment status is co
 ![Deployment notification issue list](images/deployment-notification-issue-list.png)
 
 ![Deployment notification issue details](images/deployment-notification-issue-details.png)
-
-### SDR-013 - Engineering Guidelines Updates
-
-`SDR-013` is implemented through the Sprint 2 updates to [guidelines.md](guidelines.md). The goal was to make local secure-development checks easy for a new developer to reproduce before opening a pull request.
-
-The updated guidelines document:
-
-- SonarLint/SonarQube for IDE setup for Visual Studio Code and IntelliJ IDEA;
-- connected mode with organization `desofs2026-wed-ffs-2` and project key `desofs2026-wed-ffs-2_desofs2026-wed-ffs-2`;
-- the need to build the backend once so SonarLint has Java bytecode for deeper analysis;
-- local OWASP Dependency-Check execution with `NVD_API_KEY`;
-- generated report locations under `backend/target`;
-- the rule that High or Critical dependency findings are blocking unless an exception is documented and approved;
-- local testing expectations for security-relevant changes, including negative-path cases such as `401`, `403`, forbidden object access, and invalid input.
-
-Project impact: developers can catch static-analysis issues, dependency vulnerabilities, and missing security tests earlier, reducing failed CI runs and keeping local development aligned with the mandatory pipeline gates.
-
-Acceptance status: the SonarLint and Dependency-Check setup steps are documented with the project identifiers and commands needed for a new developer to follow them.
 
 ### SR-022 - Domain Validation Value Objects For Document And Audit
 
