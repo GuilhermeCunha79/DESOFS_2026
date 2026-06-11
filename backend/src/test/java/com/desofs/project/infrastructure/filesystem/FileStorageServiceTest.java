@@ -5,14 +5,34 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class FileStorageServiceTest {
 
     @TempDir
     Path tempDir;
+
+    @Test
+    void storageOperations_WithValidPaths_CreateStoreReadAndDeleteFile() throws Exception {
+        FileStorageService service = createService();
+        Path documentsDirectory = tempDir.resolve("documents");
+        byte[] content = "report contents".getBytes(StandardCharsets.UTF_8);
+
+        service.createStorageDirectory("documents");
+        String storedPath = service.storeFile(documentsDirectory.toString(), "report.txt", content);
+        byte[] storedContent = service.readFile(storedPath);
+        service.deleteFile(storedPath);
+
+        assertThat(Files.isDirectory(documentsDirectory)).isTrue();
+        assertThat(Path.of(storedPath)).isEqualTo(documentsDirectory.resolve("report.txt").toAbsolutePath().normalize());
+        assertThat(storedContent).isEqualTo(content);
+        assertThat(Files.exists(Path.of(storedPath))).isFalse();
+    }
 
     @Test
     void createStorageDirectory_WhenPathTraversalDetected_ThrowsSecurityException() {
