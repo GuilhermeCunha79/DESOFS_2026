@@ -30,9 +30,5 @@ runs:
 
     - name: Run SonarQube scan
       uses: SonarSource/sonarqube-scan-action@v8
-      with:
-        args: >
-          -Dsonar.junit.reportPaths=backend/target/surefire-reports,backend/target/failsafe-reports
-          -Dsonar.coverage.jacoco.xmlReportPaths=backend/target/site/jacoco/jacoco.xml
       env:
         SONAR_TOKEN: ${{ inputs.sonar-token }}

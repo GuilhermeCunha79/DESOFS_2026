@@ -6,6 +6,10 @@ import com.desofs.project.department.dtos.DepartmentRequest;
 import com.desofs.project.department.mapper.DepartmentDtoMapper;
 import com.desofs.project.department.model.Department;
 import com.desofs.project.department.repositories.DepartmentRepository;
+import com.desofs.project.shared.exceptions.DepartmentNameAlreadyExistsException;
+import com.desofs.project.shared.exceptions.DepartmentNotFoundException;
+import com.desofs.project.shared.exceptions.ManagersNotFoundException;
+import com.desofs.project.shared.dtos.PageResponse;
 import com.desofs.project.user.model.Role;
 import com.desofs.project.user.model.User;
 import com.desofs.project.user.repositories.UserRepository;
@@ -15,6 +19,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.security.access.AccessDeniedException;
 
 import java.util.Optional;
@@ -134,5 +140,123 @@ class DepartmentServiceTest {
         assertThatThrownBy(() -> departmentService.update(department.getId(), request, "manager2"))
                 .isInstanceOf(AccessDeniedException.class)
                 .hasMessageContaining("Access denied");
+    }
+
+    @Test
+    void create_AsUser_ThrowsAccessDenied() {
+        User user = User.builder()
+                .id(UUID.randomUUID())
+                .username("user")
+                .role(Role.USER)
+                .build();
+        when(userRepository.findByUsername("user")).thenReturn(Optional.of(user));
+
+        assertThatThrownBy(() -> departmentService.create(new DepartmentRequest("Ops", "Ops", null), "user"))
+                .isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
+    void create_WhenDepartmentNameAlreadyExists_ThrowsConflict() {
+        when(userRepository.findByUsername("manager1")).thenReturn(Optional.of(managerUser));
+        when(departmentRepository.existsByName("Engineering")).thenReturn(true);
+
+        assertThatThrownBy(() -> departmentService.create(
+                new DepartmentRequest("Engineering", "Eng", null), "manager1"))
+                .isInstanceOf(DepartmentNameAlreadyExistsException.class);
+    }
+
+    @Test
+    void create_WhenManagerIdsAreMissing_ThrowsManagersNotFound() {
+        UUID missingId = UUID.randomUUID();
+        DepartmentRequest request = new DepartmentRequest("Engineering", "Eng", Set.of(missingId));
+
+        when(userRepository.findByUsername("manager1")).thenReturn(Optional.of(managerUser));
+        when(departmentRepository.existsByName("Engineering")).thenReturn(false);
+        when(userRepository.findAllById(Set.of(missingId))).thenReturn(List.of());
+
+        assertThatThrownBy(() -> departmentService.create(request, "manager1"))
+                .isInstanceOf(ManagersNotFoundException.class);
+    }
+
+    @Test
+    void create_AsManagerWithoutSelfInManagerIds_ThrowsAccessDenied() {
+        User otherManager = User.builder()
+                .id(UUID.randomUUID())
+                .username("manager2")
+                .role(Role.MANAGER)
+                .build();
+        DepartmentRequest request = new DepartmentRequest("Engineering", "Eng", Set.of(otherManager.getId()));
+
+        when(userRepository.findByUsername("manager1")).thenReturn(Optional.of(managerUser));
+        when(departmentRepository.existsByName("Engineering")).thenReturn(false);
+        when(userRepository.findAllById(Set.of(otherManager.getId()))).thenReturn(List.of(otherManager));
+
+        assertThatThrownBy(() -> departmentService.create(request, "manager1"))
+                .isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
+    void listAndFindMethods_ReturnMappedDtos() {
+        DepartmentDto dto = DepartmentDto.builder().id(department.getId()).name("Engineering").build();
+        when(departmentRepository.findAll()).thenReturn(List.of(department));
+        when(userRepository.findAll()).thenReturn(List.of(managerUser));
+        when(departmentDtoMapper.toDto(eq(department), anySet())).thenReturn(dto);
+        when(departmentRepository.listDepartments(eq("Eng"), any())).thenReturn(
+                new PageImpl<>(List.of(department), PageRequest.of(0, 1), 1));
+        when(departmentRepository.findById(department.getId())).thenReturn(Optional.of(department));
+        when(departmentRepository.findByName("Engineering")).thenReturn(Optional.of(department));
+
+        assertThat(departmentService.listAll()).containsExactly(dto);
+        PageResponse<DepartmentDto> page = departmentService.listDepartments(" Eng ", PageRequest.of(0, 1));
+        assertThat(page.getContent()).containsExactly(dto);
+        assertThat(departmentService.findById(department.getId())).isEqualTo(dto);
+        assertThat(departmentService.findByName("Engineering")).isEqualTo(dto);
+    }
+
+    @Test
+    void findByName_WhenMissing_ThrowsNotFound() {
+        when(departmentRepository.findByName("Missing")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> departmentService.findByName("Missing"))
+                .isInstanceOf(DepartmentNotFoundException.class);
+    }
+
+    @Test
+    void update_AsAdmin_UpdatesDepartmentManagersAndAudits() {
+        User admin = User.builder().id(UUID.randomUUID()).username("admin").role(Role.ADMIN).build();
+        User otherManager = User.builder().id(UUID.randomUUID()).username("manager2").role(Role.MANAGER).build();
+        DepartmentRequest request = new DepartmentRequest("Platform", "Platform team", Set.of(otherManager.getId()));
+        Department saved = Department.builder()
+                .id(department.getId())
+                .name("Platform")
+                .description("Platform team")
+                .managers(Set.of(otherManager))
+                .createdBy(managerUser.getId())
+                .build();
+        DepartmentDto dto = DepartmentDto.builder().id(department.getId()).name("Platform").build();
+
+        when(userRepository.findByUsername("admin")).thenReturn(Optional.of(admin));
+        when(departmentRepository.findById(department.getId())).thenReturn(Optional.of(department));
+        when(departmentRepository.existsByName("Platform")).thenReturn(false);
+        when(userRepository.findAllById(Set.of(otherManager.getId()))).thenReturn(List.of(otherManager));
+        when(departmentRepository.save(any(Department.class))).thenReturn(saved);
+        when(userRepository.findAll()).thenReturn(List.of(otherManager));
+        when(departmentDtoMapper.toDto(eq(saved), anySet())).thenReturn(dto);
+
+        assertThat(departmentService.update(department.getId(), request, "admin").getName()).isEqualTo("Platform");
+        verify(auditService).log(eq("UPDATE"), eq("Department"), eq(department.getId().toString()),
+                eq(admin.getId()), contains("Platform"));
+    }
+
+    @Test
+    void delete_AsDepartmentManager_DeletesAndAudits() {
+        when(userRepository.findByUsername("manager1")).thenReturn(Optional.of(managerUser));
+        when(departmentRepository.findById(department.getId())).thenReturn(Optional.of(department));
+
+        departmentService.delete(department.getId(), "manager1");
+
+        verify(departmentRepository).delete(department);
+        verify(auditService).log(eq("DELETE"), eq("Department"), eq(department.getId().toString()),
+                eq(managerUser.getId()), contains("Engineering"));
     }
 }

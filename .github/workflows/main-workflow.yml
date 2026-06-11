@@ -267,6 +267,7 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           pattern: '*-reports'
+          path: backend/target
           merge-multiple: true
 
       - name: Run SonarQube scan
