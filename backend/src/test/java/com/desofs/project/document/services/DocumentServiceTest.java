@@ -223,6 +223,8 @@ class DocumentServiceTest {
         MockMultipartFile file = new MockMultipartFile("file", "new report.txt", "text/plain", "new".getBytes());
         when(documentRepository.findById(testDocId)).thenReturn(Optional.of(testDocument));
         when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(testUser));
+        when(documentUploadValidationService.validate(file))
+                .thenReturn(new ValidatedUpload("new".getBytes(), "application/pdf"));
         when(fileStorageService.storeFile(anyString(), anyString(), any(byte[].class)))
                 .thenReturn("./test-uploads/" + testUserId + "/new_report.txt");
         when(documentRepository.save(testDocument)).thenReturn(testDocument);
