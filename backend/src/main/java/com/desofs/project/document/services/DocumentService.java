@@ -7,6 +7,8 @@ import com.desofs.project.document.dtos.DocumentDto;
 import com.desofs.project.document.mapper.DocumentDtoMapper;
 import com.desofs.project.document.model.Document;
 import com.desofs.project.document.repositories.DocumentRepository;
+import com.desofs.project.document.services.DocumentUploadValidationService;
+import com.desofs.project.document.services.ValidatedUpload;
 import com.desofs.project.infrastructure.filesystem.FileStorageService;
 import com.desofs.project.shared.exceptions.DepartmentNotFoundException;
 import com.desofs.project.shared.exceptions.DocumentNotFoundException;
@@ -46,6 +48,7 @@ public class DocumentService implements IDocumentService {
     private final IFileStorageService fileStorageService;
     private final IAuditService auditService;
     private final DocumentDtoMapper documentDtoMapper;
+    private final DocumentUploadValidationService documentUploadValidationService;
 
     @Value("${app.file-storage.path:./uploads}")
     private String storagePath;
@@ -60,19 +63,20 @@ public class DocumentService implements IDocumentService {
                 .orElseThrow(UserNotFoundException::new);
 
         Department department = resolveUploadDepartment(owner, departmentId);
+        ValidatedUpload validatedUpload = documentUploadValidationService.validate(file);
 
         String userDir = storagePath + "/" + owner.getId();
         fileStorageService.createStorageDirectory(userDir);
 
         String originalFilename = sanitizeFilename(file.getOriginalFilename());
         String storedFilename = UUID.randomUUID() + "_" + originalFilename;
-        String filepath = fileStorageService.storeFile(userDir, storedFilename, file.getBytes());
+        String filepath = fileStorageService.storeFile(userDir, storedFilename, validatedUpload.content());
 
         Document document = Document.builder()
                 .filename(originalFilename)
                 .filepath(filepath)
-                .contentType(file.getContentType())
-                .size(file.getSize())
+            .contentType(validatedUpload.detectedContentType())
+            .size((long) validatedUpload.content().length)
                 .owner(owner)
                 .department(department)
                 .build();
@@ -165,6 +169,7 @@ public class DocumentService implements IDocumentService {
             throw new AccessDeniedException("Access denied");
         }
 
+        ValidatedUpload validatedUpload = documentUploadValidationService.validate(file);
         String originalFilename = sanitizeFilename(file.getOriginalFilename());
         String storedFilename = UUID.randomUUID() + "_" + originalFilename;
         var parentPath = Paths.get(document.getFilepath()).getParent();
@@ -172,14 +177,14 @@ public class DocumentService implements IDocumentService {
             throw new IllegalArgumentException("Invalid document path");
         }
         String directory = parentPath.toString();
-        String filepath = fileStorageService.storeFile(directory, storedFilename, file.getBytes());
+        String filepath = fileStorageService.storeFile(directory, storedFilename, validatedUpload.content());
 
         fileStorageService.deleteFile(document.getFilepath());
 
         document.setFilename(originalFilename);
         document.setFilepath(filepath);
-        document.setContentType(file.getContentType());
-        document.setSize(file.getSize());
+        document.setContentType(validatedUpload.detectedContentType());
+        document.setSize((long) validatedUpload.content().length);
 
         Document saved = documentRepository.save(document);
         auditService.log("REPLACE", "Document", saved.getId().toString(), user.getId(),

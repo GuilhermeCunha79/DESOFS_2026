@@ -36,6 +36,7 @@ app:
     path: ${FILE_STORAGE_PATH:./uploads}
   file-upload:
     max-size: ${FILE_MAX_SIZE_BYTES:52428800}
+    allowed-content-types: ${FILE_ALLOWED_CONTENT_TYPES:application/pdf}
   rate-limit:
     redis:
       host: ${RATE_LIMIT_REDIS_HOST:localhost}

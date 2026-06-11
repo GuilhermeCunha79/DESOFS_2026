@@ -7,6 +7,8 @@ import com.desofs.project.document.dtos.DocumentDto;
 import com.desofs.project.document.mapper.DocumentDtoMapper;
 import com.desofs.project.document.model.Document;
 import com.desofs.project.document.repositories.DocumentRepository;
+import com.desofs.project.document.services.DocumentUploadValidationService;
+import com.desofs.project.document.services.ValidatedUpload;
 import com.desofs.project.infrastructure.filesystem.FileStorageService;
 import com.desofs.project.shared.dtos.PageResponse;
 import com.desofs.project.shared.exceptions.EmptyFileException;
@@ -60,6 +62,9 @@ class DocumentServiceTest {
     @Mock
     private DocumentDtoMapper documentDtoMapper;
 
+        @Mock
+        private DocumentUploadValidationService documentUploadValidationService;
+
     @InjectMocks
     private DocumentService documentService;
 
@@ -96,9 +101,11 @@ class DocumentServiceTest {
     @Test
     void upload_WhenValidFile_StoresAndReturnsDto() throws IOException {
         MockMultipartFile file = new MockMultipartFile(
-                "file", "test.txt", "text/plain", "test content".getBytes());
+                "file", "test.pdf", "application/pdf", "test content".getBytes());
 
         when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(testUser));
+        when(documentUploadValidationService.validate(file))
+                .thenReturn(new ValidatedUpload("test content".getBytes(), "application/pdf"));
         when(fileStorageService.storeFile(anyString(), anyString(), any(byte[].class)))
                 .thenReturn("./test-uploads/" + testUserId + "/test.txt");
         when(documentRepository.save(any(Document.class))).thenReturn(testDocument);

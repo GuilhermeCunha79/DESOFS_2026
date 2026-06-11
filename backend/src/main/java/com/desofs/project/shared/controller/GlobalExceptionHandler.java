@@ -136,6 +136,30 @@ public class GlobalExceptionHandler {
         return problem;
     }
 
+    @ExceptionHandler(UnsupportedDocumentTypeException.class)
+    public ProblemDetail handleUnsupportedDocumentType(UnsupportedDocumentTypeException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+                ex.getMessage()
+        );
+
+        problem.setType(URI.create("about:unsupported-document-type"));
+
+        return problem;
+    }
+
+    @ExceptionHandler(UnsafePdfException.class)
+    public ProblemDetail handleUnsafePdf(UnsafePdfException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.BAD_REQUEST,
+                ex.getMessage()
+        );
+
+        problem.setType(URI.create("about:unsafe-pdf"));
+
+        return problem;
+    }
+
     @ExceptionHandler(DepartmentNameAlreadyExistsException.class)
     public ProblemDetail handleDepartmentNameConflict(DepartmentNameAlreadyExistsException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(
