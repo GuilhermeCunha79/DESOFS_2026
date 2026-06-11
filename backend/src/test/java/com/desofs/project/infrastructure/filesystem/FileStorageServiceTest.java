@@ -44,11 +44,42 @@ class FileStorageServiceTest {
     }
 
     @Test
+    void createStorageDirectory_WhenParentIsFile_ThrowsRuntimeException() throws Exception {
+        Path baseFile = Files.writeString(tempDir.resolve("storage-file"), "not a directory");
+        FileStorageService service = createService(baseFile);
+
+        assertThatThrownBy(() -> service.createStorageDirectory("documents"))
+                .isInstanceOf(RuntimeException.class)
+                .hasMessageContaining("Failed to create storage directory");
+    }
+
+    @Test
+    void storeFile_WhenDirectoryCannotBeCreated_ThrowsRuntimeException() throws Exception {
+        FileStorageService service = createService();
+        Path parentFile = Files.writeString(tempDir.resolve("existing-file"), "not a directory");
+        Path impossibleDirectory = parentFile.resolve("documents");
+
+        assertThatThrownBy(() -> service.storeFile(impossibleDirectory.toString(), "report.txt", "data".getBytes()))
+                .isInstanceOf(RuntimeException.class)
+                .hasMessageContaining("Failed to create storage directory");
+    }
+
+    @Test
     void storeFile_WhenFilenameTraversalDetected_ThrowsSecurityException() {
         FileStorageService service = createService();
 
         assertThatThrownBy(() -> service.storeFile(tempDir.toString(), "../evil.txt", "data".getBytes()))
                 .isInstanceOf(InvalidFilePathException.class);
+    }
+
+    @Test
+    void storeFile_WhenTargetIsDirectory_ThrowsRuntimeException() throws Exception {
+        FileStorageService service = createService();
+        Files.createDirectory(tempDir.resolve("report.txt"));
+
+        assertThatThrownBy(() -> service.storeFile(tempDir.toString(), "report.txt", "data".getBytes()))
+                .isInstanceOf(RuntimeException.class)
+                .hasMessageContaining("Failed to store file");
     }
 
     @Test
@@ -61,6 +92,16 @@ class FileStorageServiceTest {
     }
 
     @Test
+    void readFile_WhenFileDoesNotExist_ThrowsRuntimeException() {
+        FileStorageService service = createService();
+        Path missingFile = tempDir.resolve("missing.txt");
+
+        assertThatThrownBy(() -> service.readFile(missingFile.toString()))
+                .isInstanceOf(RuntimeException.class)
+                .hasMessageContaining("Failed to read file");
+    }
+
+    @Test
     void deleteFile_WhenPathTraversalDetected_ThrowsSecurityException() {
         FileStorageService service = createService();
         Path outside = tempDir.resolve("..").resolve("outside.txt");
@@ -69,9 +110,24 @@ class FileStorageServiceTest {
                 .isInstanceOf(InvalidFilePathException.class);
     }
 
+    @Test
+    void deleteFile_WhenDirectoryIsNotEmpty_ThrowsRuntimeException() throws Exception {
+        FileStorageService service = createService();
+        Path directory = Files.createDirectory(tempDir.resolve("not-empty"));
+        Files.writeString(directory.resolve("nested.txt"), "content");
+
+        assertThatThrownBy(() -> service.deleteFile(directory.toString()))
+                .isInstanceOf(RuntimeException.class)
+                .hasMessageContaining("Failed to delete file");
+    }
+
     private FileStorageService createService() {
+        return createService(tempDir);
+    }
+
+    private FileStorageService createService(Path baseStoragePath) {
         FileStorageService service = new FileStorageService();
-        ReflectionTestUtils.setField(service, "baseStoragePath", tempDir.toString());
+        ReflectionTestUtils.setField(service, "baseStoragePath", baseStoragePath.toString());
         return service;
     }
 }

@@ -148,6 +148,99 @@ class DocumentServiceTest {
     }
 
     @Test
+    void upload_WhenAdminTargetsDepartment_StoresDepartmentDocument() throws IOException {
+        testUser.setRole(Role.ADMIN);
+        UUID departmentId = UUID.randomUUID();
+        Department department = Department.builder().id(departmentId).name("Engineering").build();
+        MockMultipartFile file = new MockMultipartFile("file", "admin report.pdf", "application/pdf", "data".getBytes());
+
+        when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(testUser));
+        when(departmentRepository.findById(departmentId)).thenReturn(Optional.of(department));
+        when(fileStorageService.storeFile(anyString(), anyString(), any(byte[].class)))
+                .thenReturn("./test-uploads/" + testUserId + "/admin_report.pdf");
+        when(documentRepository.save(any(Document.class))).thenAnswer(invocation -> {
+            Document document = invocation.getArgument(0);
+            document.setId(testDocId);
+            return document;
+        });
+        when(documentDtoMapper.toDto(any(Document.class))).thenReturn(DocumentDto.builder()
+                .id(testDocId)
+                .filename("admin_report.pdf")
+                .ownerId(testUserId)
+                .departmentId(departmentId)
+                .build());
+
+        DocumentDto result = documentService.upload(file, "testuser", departmentId);
+
+        assertThat(result.getDepartmentId()).isEqualTo(departmentId);
+        verify(departmentRepository).findById(departmentId);
+        verify(fileStorageService).createStorageDirectory("./test-uploads/" + testUserId);
+    }
+
+    @Test
+    void upload_WhenManagerManagesDepartment_StoresDepartmentDocument() throws IOException {
+        testUser.setRole(Role.MANAGER);
+        UUID departmentId = UUID.randomUUID();
+        Department department = Department.builder()
+                .id(departmentId)
+                .name("Engineering")
+                .managers(Set.of(testUser))
+                .build();
+        MockMultipartFile file = new MockMultipartFile("file", "manager report.txt", "text/plain", "data".getBytes());
+
+        when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(testUser));
+        when(departmentRepository.findById(departmentId)).thenReturn(Optional.of(department));
+        when(fileStorageService.storeFile(anyString(), anyString(), any(byte[].class)))
+                .thenReturn("./test-uploads/" + testUserId + "/manager_report.txt");
+        when(documentRepository.save(any(Document.class))).thenAnswer(invocation -> {
+            Document document = invocation.getArgument(0);
+            document.setId(testDocId);
+            return document;
+        });
+        when(documentDtoMapper.toDto(any(Document.class))).thenReturn(DocumentDto.builder()
+                .id(testDocId)
+                .filename("manager_report.txt")
+                .ownerId(testUserId)
+                .departmentId(departmentId)
+                .build());
+
+        DocumentDto result = documentService.upload(file, "testuser", departmentId);
+
+        assertThat(result.getDepartmentId()).isEqualTo(departmentId);
+        verify(auditService).log(eq("UPLOAD"), eq("Document"), anyString(), eq(testUserId),
+                contains("manager_report.txt"));
+    }
+
+    @Test
+    void upload_WhenManagerBelongsToDepartment_StoresDepartmentDocument() throws IOException {
+        testUser.setRole(Role.MANAGER);
+        UUID departmentId = UUID.randomUUID();
+        Department department = Department.builder().id(departmentId).name("Engineering").build();
+        testUser.setDepartments(Set.of(department));
+        MockMultipartFile file = new MockMultipartFile("file", "member report.txt", "text/plain", "data".getBytes());
+
+        when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(testUser));
+        when(departmentRepository.findById(departmentId)).thenReturn(Optional.of(department));
+        when(fileStorageService.storeFile(anyString(), anyString(), any(byte[].class)))
+                .thenReturn("./test-uploads/" + testUserId + "/member_report.txt");
+        when(documentRepository.save(any(Document.class))).thenAnswer(invocation -> {
+            Document document = invocation.getArgument(0);
+            document.setId(testDocId);
+            return document;
+        });
+        when(documentDtoMapper.toDto(any(Document.class))).thenReturn(DocumentDto.builder()
+                .id(testDocId)
+                .filename("member_report.txt")
+                .ownerId(testUserId)
+                .departmentId(departmentId)
+                .build());
+
+        DocumentDto result = documentService.upload(file, "testuser", departmentId);
+
+        assertThat(result.getFilename()).isEqualTo("member_report.txt");
+    }
+
+    @Test
     void getDocument_WhenOwnerRequestsDocument_ReturnsDto() {
         DocumentDto dto = DocumentDto.builder().id(testDocId).filename("test.txt").ownerId(testUserId).build();
         when(documentRepository.findById(testDocId)).thenReturn(Optional.of(testDocument));
@@ -246,6 +339,55 @@ class DocumentServiceTest {
     }
 
     @Test
+    void replaceDocument_WhenDepartmentManagerReplacesDocument_StoresNewFile() throws IOException {
+        User manager = managerUser();
+        Department department = Department.builder()
+                .id(UUID.randomUUID())
+                .name("Engineering")
+                .managers(Set.of(manager))
+                .build();
+        testDocument.setDepartment(department);
+        MockMultipartFile file = new MockMultipartFile("file", "team report.txt", "text/plain", "team".getBytes());
+
+        when(documentRepository.findById(testDocId)).thenReturn(Optional.of(testDocument));
+        when(userRepository.findByUsername("manager")).thenReturn(Optional.of(manager));
+        when(fileStorageService.storeFile(anyString(), anyString(), any(byte[].class)))
+                .thenReturn("./test-uploads/" + testUserId + "/team_report.txt");
+        when(documentRepository.save(testDocument)).thenReturn(testDocument);
+        when(documentDtoMapper.toDto(testDocument)).thenReturn(DocumentDto.builder()
+                .id(testDocId)
+                .filename("team_report.txt")
+                .ownerId(testUserId)
+                .build());
+
+        DocumentDto result = documentService.replaceDocument(testDocId, file, "manager");
+
+        assertThat(result.getFilename()).isEqualTo("team_report.txt");
+        verify(fileStorageService).deleteFile("./test-uploads/" + testUserId + "/test.txt");
+        verify(auditService).log(eq("REPLACE"), eq("Document"), eq(testDocId.toString()), eq(manager.getId()),
+                contains("team_report.txt"));
+    }
+
+    @Test
+    void replaceDocument_WhenDepartmentMemberIsNotManager_RejectsReplace() {
+        Department department = Department.builder().id(UUID.randomUUID()).name("Engineering").build();
+        User member = User.builder()
+                .id(UUID.randomUUID())
+                .username("member")
+                .role(Role.MANAGER)
+                .departments(Set.of(department))
+                .build();
+        testDocument.setDepartment(department);
+        MockMultipartFile file = new MockMultipartFile("file", "new.txt", "text/plain", "new".getBytes());
+
+        when(documentRepository.findById(testDocId)).thenReturn(Optional.of(testDocument));
+        when(userRepository.findByUsername("member")).thenReturn(Optional.of(member));
+
+        assertThatThrownBy(() -> documentService.replaceDocument(testDocId, file, "member"))
+                .isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
     void deleteDocument_WhenAdminDeletesDocument_DeletesFileDocumentAndAudits() throws IOException {
         User admin = User.builder().id(UUID.randomUUID()).username("admin").role(Role.ADMIN).build();
         when(documentRepository.findById(testDocId)).thenReturn(Optional.of(testDocument));
@@ -256,6 +398,27 @@ class DocumentServiceTest {
         verify(fileStorageService).deleteFile(testDocument.getFilepath());
         verify(documentRepository).delete(testDocument);
         verify(auditService).log(eq("DELETE"), eq("Document"), eq(testDocId.toString()), eq(admin.getId()),
+                contains("test.txt"));
+    }
+
+    @Test
+    void deleteDocument_WhenDepartmentMemberDeletesDocument_UsesAccessRules() throws IOException {
+        Department department = Department.builder().id(UUID.randomUUID()).name("Engineering").build();
+        User member = User.builder()
+                .id(UUID.randomUUID())
+                .username("member")
+                .role(Role.MANAGER)
+                .departments(Set.of(department))
+                .build();
+        testDocument.setDepartment(department);
+        when(documentRepository.findById(testDocId)).thenReturn(Optional.of(testDocument));
+        when(userRepository.findByUsername("member")).thenReturn(Optional.of(member));
+
+        documentService.deleteDocument(testDocId, "member");
+
+        verify(fileStorageService).deleteFile(testDocument.getFilepath());
+        verify(documentRepository).delete(testDocument);
+        verify(auditService).log(eq("DELETE"), eq("Document"), eq(testDocId.toString()), eq(member.getId()),
                 contains("test.txt"));
     }
 
