@@ -257,18 +257,12 @@ jobs:
         with:
           java-version: ${{ env.JAVA_VERSION }}
 
-      - name: Download backend classes
-        uses: actions/download-artifact@v8
+      - name: Generate coverage for SonarQube
+        uses: ./.github/actions/run-maven
         with:
-          name: backend-classes
-          path: backend/target/classes
-
-      - name: Download test artifacts
-        uses: actions/download-artifact@v8
-        with:
-          pattern: '*-reports'
-          path: backend/target
-          merge-multiple: true
+          maven-cli-opts: ${{ env.MAVEN_CLI_OPTS }}
+          goals: clean verify
+          extra-args: -DskipITs=true
 
       - name: Run SonarQube scan
         uses: ./.github/actions/run-sonar

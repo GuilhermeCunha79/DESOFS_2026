@@ -2,7 +2,8 @@ FROM eclipse-temurin:17-jre-alpine
 
 WORKDIR /opt/desofs
 
-RUN addgroup -S desofs && adduser -S -G desofs desofs \
+RUN apk add --no-cache --upgrade 'libcrypto3>=3.5.7-r0' 'libssl3>=3.5.7-r0' 'openssl>=3.5.7-r0' \
+    && addgroup -S desofs && adduser -S -G desofs desofs \
     && mkdir -p /opt/desofs/storage /tmp \
     && chown -R desofs:desofs /opt/desofs /tmp
 

@@ -5,6 +5,7 @@ import com.desofs.project.shared.dtos.PageResponse;
 import com.desofs.project.shared.exceptions.RegistrationException;
 import com.desofs.project.shared.exceptions.UserNotFoundException;
 import com.desofs.project.user.dtos.RegisterRequest;
+import com.desofs.project.user.dtos.UpdateUserRequest;
 import com.desofs.project.user.dtos.UserDto;
 import com.desofs.project.user.mapper.UserDtoMapper;
 import com.desofs.project.user.model.Role;
@@ -119,6 +120,20 @@ class UserServiceTest {
     }
 
     @Test
+    void register_WhenEmailExists_ThrowsException() {
+        RegisterRequest request = new RegisterRequest();
+        request.setUsername("newuser");
+        request.setEmail("test@example.com");
+        request.setPassword("password123");
+
+        when(userRepository.existsByUsername("newuser")).thenReturn(false);
+        when(userRepository.existsByEmail("test@example.com")).thenReturn(true);
+
+        assertThatThrownBy(() -> userService.register(request))
+                .isInstanceOf(RegistrationException.class);
+    }
+
+    @Test
     void findAll_ReturnsAllUsers() {
         when(userRepository.findAll()).thenReturn(List.of(testUser));
         when(userDtoMapper.toDto(testUser)).thenReturn(UserDto.builder()
@@ -200,5 +215,81 @@ class UserServiceTest {
 
         assertThatThrownBy(() -> userService.findById(unknownId))
                 .isInstanceOf(UserNotFoundException.class);
+    }
+
+    @Test
+    void update_WhenAdminUpdatesAnotherUserEmail_SavesAndAuditsChange() {
+        User admin = User.builder()
+                .id(UUID.randomUUID())
+                .username("admin")
+                .email("admin@example.com")
+                .role(Role.ADMIN)
+                .build();
+        UpdateUserRequest request = new UpdateUserRequest("updated@example.com");
+        UserDto mapped = UserDto.builder()
+                .id(testUserId)
+                .username("testuser")
+                .email("updated@example.com")
+                .role("USER")
+                .build();
+
+        when(userRepository.findByUsername("admin")).thenReturn(Optional.of(admin));
+        when(userRepository.findById(testUserId)).thenReturn(Optional.of(testUser));
+        when(userRepository.existsByEmail("updated@example.com")).thenReturn(false);
+        when(userRepository.save(testUser)).thenReturn(testUser);
+        when(userDtoMapper.toDto(testUser)).thenReturn(mapped);
+
+        UserDto result = userService.update(testUserId, request, "admin");
+
+        assertThat(testUser.getEmail()).isEqualTo("updated@example.com");
+        assertThat(result.getEmail()).isEqualTo("updated@example.com");
+        verify(auditService).log(eq("UPDATE"), eq("User"), eq(testUserId.toString()), eq(admin.getId()),
+                contains("admin"));
+    }
+
+    @Test
+    void update_WhenUserUpdatesOwnProfileWithSameEmail_SkipsUniquenessCheck() {
+        UpdateUserRequest request = new UpdateUserRequest("test@example.com");
+        UserDto mapped = UserDto.builder()
+                .id(testUserId)
+                .username("testuser")
+                .email("test@example.com")
+                .role("USER")
+                .build();
+
+        when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(testUser));
+        when(userRepository.findById(testUserId)).thenReturn(Optional.of(testUser));
+        when(userRepository.save(testUser)).thenReturn(testUser);
+        when(userDtoMapper.toDto(testUser)).thenReturn(mapped);
+
+        UserDto result = userService.update(testUserId, request, "testuser");
+
+        assertThat(result.getEmail()).isEqualTo("test@example.com");
+        verify(userRepository, never()).existsByEmail(anyString());
+    }
+
+    @Test
+    void update_WhenNonAdminUpdatesAnotherUser_ThrowsSecurityException() {
+        UUID otherUserId = UUID.randomUUID();
+        UpdateUserRequest request = new UpdateUserRequest("updated@example.com");
+
+        when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(testUser));
+
+        assertThatThrownBy(() -> userService.update(otherUserId, request, "testuser"))
+                .isInstanceOf(SecurityException.class)
+                .hasMessageContaining("cannot modify another user's profile");
+    }
+
+    @Test
+    void update_WhenEmailAlreadyExists_RejectsChange() {
+        UpdateUserRequest request = new UpdateUserRequest("taken@example.com");
+
+        when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(testUser));
+        when(userRepository.findById(testUserId)).thenReturn(Optional.of(testUser));
+        when(userRepository.existsByEmail("taken@example.com")).thenReturn(true);
+
+        assertThatThrownBy(() -> userService.update(testUserId, request, "testuser"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Email already in use");
     }
 }

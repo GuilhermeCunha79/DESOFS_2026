@@ -33,6 +33,8 @@
         <failsafe.version>3.5.5</failsafe.version>
         <jacoco.version>0.8.14</jacoco.version>
         <skipUnitTests>false</skipUnitTests>
+        <sonar.exclusions>src/main/java/com/desofs/project/**/dtos/*.java</sonar.exclusions>
+        <sonar.coverage.exclusions>src/main/java/com/desofs/project/**/dtos/*.java</sonar.coverage.exclusions>
     </properties>
 
     <dependencies>
