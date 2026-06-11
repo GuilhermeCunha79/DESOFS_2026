@@ -163,6 +163,8 @@ class DocumentServiceTest {
 
         when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(testUser));
         when(departmentRepository.findById(departmentId)).thenReturn(Optional.of(department));
+        when(documentUploadValidationService.validate(file))
+                .thenReturn(new ValidatedUpload("data".getBytes(), "application/pdf"));
         when(fileStorageService.storeFile(anyString(), anyString(), any(byte[].class)))
                 .thenReturn("./test-uploads/" + testUserId + "/admin_report.pdf");
         when(documentRepository.save(any(Document.class))).thenAnswer(invocation -> {
@@ -197,6 +199,8 @@ class DocumentServiceTest {
 
         when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(testUser));
         when(departmentRepository.findById(departmentId)).thenReturn(Optional.of(department));
+        when(documentUploadValidationService.validate(file))
+                .thenReturn(new ValidatedUpload("data".getBytes(), "application/pdf"));
         when(fileStorageService.storeFile(anyString(), anyString(), any(byte[].class)))
                 .thenReturn("./test-uploads/" + testUserId + "/manager_report.txt");
         when(documentRepository.save(any(Document.class))).thenAnswer(invocation -> {
@@ -228,6 +232,8 @@ class DocumentServiceTest {
 
         when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(testUser));
         when(departmentRepository.findById(departmentId)).thenReturn(Optional.of(department));
+        when(documentUploadValidationService.validate(file))
+                .thenReturn(new ValidatedUpload("data".getBytes(), "application/pdf"));
         when(fileStorageService.storeFile(anyString(), anyString(), any(byte[].class)))
                 .thenReturn("./test-uploads/" + testUserId + "/member_report.txt");
         when(documentRepository.save(any(Document.class))).thenAnswer(invocation -> {
@@ -360,6 +366,8 @@ class DocumentServiceTest {
 
         when(documentRepository.findById(testDocId)).thenReturn(Optional.of(testDocument));
         when(userRepository.findByUsername("manager")).thenReturn(Optional.of(manager));
+        when(documentUploadValidationService.validate(file))
+                .thenReturn(new ValidatedUpload("team".getBytes(), "application/pdf"));
         when(fileStorageService.storeFile(anyString(), anyString(), any(byte[].class)))
                 .thenReturn("./test-uploads/" + testUserId + "/team_report.txt");
         when(documentRepository.save(testDocument)).thenReturn(testDocument);
