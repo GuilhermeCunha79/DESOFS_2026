@@ -168,7 +168,7 @@ Acceptance status: invalid document and audit domain objects are rejected before
 The document upload path now enforces two checks before a file is stored:
 
 - The upload allowlist is configurable through `app.file-upload.allowed-content-types` in [application.yml](../../../backend/src/main/resources/application.yml). By default, only `application/pdf` is accepted.
-- The service uses Apache Tika to detect the real file type from the uploaded bytes instead of trusting the client-provided content type.
+- The service checks the file content to validate its header to confirm it is a PDF file.
 - PDF files are parsed with Apache PDFBox before storage. The validator rejects PDFs that contain active or dangerous structures such as JavaScript actions, launch actions, rich media execution, form submission actions, embedded-file references, or other additional actions on the catalog, page, or annotation layers.
 
 This means the application does not just check the filename or the declared MIME type. It confirms that the uploaded content is actually a PDF and blocks common malicious PDF behaviors before the file can be written to disk.

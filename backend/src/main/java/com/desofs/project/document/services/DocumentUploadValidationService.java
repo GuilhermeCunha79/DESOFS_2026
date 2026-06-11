@@ -13,7 +13,6 @@ import org.apache.pdfbox.pdmodel.PDDocumentCatalog;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.interactive.action.PDAction;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotation;
-import org.apache.tika.Tika;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -39,7 +38,6 @@ public class DocumentUploadValidationService {
     );
 
     private final DocumentUploadProperties uploadProperties;
-    private final Tika tika = new Tika();
 
     public ValidatedUpload validate(MultipartFile file) throws IOException {
         byte[] content = file.getBytes();
@@ -57,8 +55,19 @@ public class DocumentUploadValidationService {
     }
 
     private String detectContentType(MultipartFile file, byte[] content) {
-        String detectedContentType = tika.detect(content, file.getOriginalFilename() == null ? "" : file.getOriginalFilename());
-        return detectedContentType == null ? "" : detectedContentType.trim().toLowerCase(Locale.ROOT);
+        if (hasPdfHeader(content)) {
+            return PDF_MIME_TYPE;
+        }
+        return "";
+    }
+
+    private boolean hasPdfHeader(byte[] content) {
+        return content.length >= 5
+                && content[0] == '%'
+                && content[1] == 'P'
+                && content[2] == 'D'
+                && content[3] == 'F'
+                && content[4] == '-';
     }
 
     private boolean isAllowedContentType(String detectedContentType) {
