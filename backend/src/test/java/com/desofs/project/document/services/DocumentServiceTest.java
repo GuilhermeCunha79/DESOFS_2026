@@ -7,6 +7,8 @@ import com.desofs.project.document.dtos.DocumentDto;
 import com.desofs.project.document.mapper.DocumentDtoMapper;
 import com.desofs.project.document.model.Document;
 import com.desofs.project.document.repositories.DocumentRepository;
+import com.desofs.project.document.services.DocumentUploadValidationService;
+import com.desofs.project.document.services.ValidatedUpload;
 import com.desofs.project.infrastructure.filesystem.FileStorageService;
 import com.desofs.project.shared.dtos.PageResponse;
 import com.desofs.project.shared.exceptions.EmptyFileException;
@@ -60,6 +62,9 @@ class DocumentServiceTest {
     @Mock
     private DocumentDtoMapper documentDtoMapper;
 
+        @Mock
+        private DocumentUploadValidationService documentUploadValidationService;
+
     @InjectMocks
     private DocumentService documentService;
 
@@ -96,9 +101,11 @@ class DocumentServiceTest {
     @Test
     void upload_WhenValidFile_StoresAndReturnsDto() throws IOException {
         MockMultipartFile file = new MockMultipartFile(
-                "file", "test.txt", "text/plain", "test content".getBytes());
+                "file", "test.pdf", "application/pdf", "test content".getBytes());
 
         when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(testUser));
+        when(documentUploadValidationService.validate(file))
+                .thenReturn(new ValidatedUpload("test content".getBytes(), "application/pdf"));
         when(fileStorageService.storeFile(anyString(), anyString(), any(byte[].class)))
                 .thenReturn("./test-uploads/" + testUserId + "/test.txt");
         when(documentRepository.save(any(Document.class))).thenReturn(testDocument);
@@ -156,6 +163,8 @@ class DocumentServiceTest {
 
         when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(testUser));
         when(departmentRepository.findById(departmentId)).thenReturn(Optional.of(department));
+        when(documentUploadValidationService.validate(file))
+                .thenReturn(new ValidatedUpload("data".getBytes(), "application/pdf"));
         when(fileStorageService.storeFile(anyString(), anyString(), any(byte[].class)))
                 .thenReturn("./test-uploads/" + testUserId + "/admin_report.pdf");
         when(documentRepository.save(any(Document.class))).thenAnswer(invocation -> {
@@ -190,6 +199,8 @@ class DocumentServiceTest {
 
         when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(testUser));
         when(departmentRepository.findById(departmentId)).thenReturn(Optional.of(department));
+        when(documentUploadValidationService.validate(file))
+                .thenReturn(new ValidatedUpload("data".getBytes(), "application/pdf"));
         when(fileStorageService.storeFile(anyString(), anyString(), any(byte[].class)))
                 .thenReturn("./test-uploads/" + testUserId + "/manager_report.txt");
         when(documentRepository.save(any(Document.class))).thenAnswer(invocation -> {
@@ -221,6 +232,8 @@ class DocumentServiceTest {
 
         when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(testUser));
         when(departmentRepository.findById(departmentId)).thenReturn(Optional.of(department));
+        when(documentUploadValidationService.validate(file))
+                .thenReturn(new ValidatedUpload("data".getBytes(), "application/pdf"));
         when(fileStorageService.storeFile(anyString(), anyString(), any(byte[].class)))
                 .thenReturn("./test-uploads/" + testUserId + "/member_report.txt");
         when(documentRepository.save(any(Document.class))).thenAnswer(invocation -> {
@@ -309,6 +322,8 @@ class DocumentServiceTest {
         MockMultipartFile file = new MockMultipartFile("file", "new report.txt", "text/plain", "new".getBytes());
         when(documentRepository.findById(testDocId)).thenReturn(Optional.of(testDocument));
         when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(testUser));
+        when(documentUploadValidationService.validate(file))
+                .thenReturn(new ValidatedUpload("new".getBytes(), "application/pdf"));
         when(fileStorageService.storeFile(anyString(), anyString(), any(byte[].class)))
                 .thenReturn("./test-uploads/" + testUserId + "/new_report.txt");
         when(documentRepository.save(testDocument)).thenReturn(testDocument);
@@ -351,6 +366,8 @@ class DocumentServiceTest {
 
         when(documentRepository.findById(testDocId)).thenReturn(Optional.of(testDocument));
         when(userRepository.findByUsername("manager")).thenReturn(Optional.of(manager));
+        when(documentUploadValidationService.validate(file))
+                .thenReturn(new ValidatedUpload("team".getBytes(), "application/pdf"));
         when(fileStorageService.storeFile(anyString(), anyString(), any(byte[].class)))
                 .thenReturn("./test-uploads/" + testUserId + "/team_report.txt");
         when(documentRepository.save(testDocument)).thenReturn(testDocument);

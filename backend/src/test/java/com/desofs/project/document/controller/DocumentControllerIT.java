@@ -20,6 +20,8 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.Set;
 
 import static org.hamcrest.Matchers.containsInAnyOrder;
@@ -32,7 +34,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = "app.file-upload.max-size=8")
+@SpringBootTest(properties = {
+        "app.file-upload.max-size=1024",
+        "app.file-upload.allowed-content-types=application/pdf"
+})
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class DocumentControllerIT {
@@ -123,7 +128,7 @@ class DocumentControllerIT {
     @Test
     void downloadDocument_AsOwner_ReturnsFile() throws Exception {
         DocumentDto uploaded = documentService.upload(
-                new MockMultipartFile("file", "private.txt", "text/plain", "Hello World!".getBytes()),
+                new MockMultipartFile("file", "private.pdf", "application/pdf", createPdfBytes(false)),
                 owner.getUsername(),
                 null
         );
@@ -134,11 +139,35 @@ class DocumentControllerIT {
                         .header("Authorization", "Bearer " + ownerToken))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Content-Disposition", "attachment; filename=\"" + uploaded.getId() + "\""))
-                .andExpect(content().bytes("Hello World!".getBytes()));
+                .andExpect(content().bytes(createPdfBytes(false)));
 
         // cleanup
         documentService.deleteDocument(uploaded.getId(), owner.getUsername());
     }
+
+        @Test
+        void uploadDocument_WithNonPdfContent_ReturnsProblemDetail() throws Exception {
+                String ownerToken = jwtService.generateToken(toUserDetails(owner));
+
+                mockMvc.perform(multipart("/api/documents/upload")
+                                                .file(new MockMultipartFile("file", "notes.txt", "text/plain", "plain text".getBytes()))
+                                                .header("Authorization", "Bearer " + ownerToken))
+                                .andExpect(status().isUnsupportedMediaType())
+                                .andExpect(jsonPath("$.type").value("about:unsupported-document-type"))
+                                .andExpect(jsonPath("$.detail").value("Only PDF files are allowed"));
+        }
+
+        @Test
+        void uploadDocument_WithDangerousPdf_ReturnsProblemDetail() throws Exception {
+                String ownerToken = jwtService.generateToken(toUserDetails(owner));
+
+                mockMvc.perform(multipart("/api/documents/upload")
+                                                .file(new MockMultipartFile("file", "dangerous.pdf", "application/pdf", createPdfBytes(true)))
+                                                .header("Authorization", "Bearer " + ownerToken))
+                                .andExpect(status().isBadRequest())
+                                .andExpect(jsonPath("$.type").value("about:unsafe-pdf"))
+                                .andExpect(jsonPath("$.detail").value("Uploaded PDF failed security inspection"));
+        }
 
     @Test
     void uploadDocument_WithEmptyFile_ReturnsProblemDetail() throws Exception {
@@ -174,7 +203,7 @@ class DocumentControllerIT {
         String ownerToken = jwtService.generateToken(toUserDetails(owner));
 
         mockMvc.perform(multipart("/api/documents/upload")
-                        .file(new MockMultipartFile("file", "large.txt", "text/plain", "too large".getBytes()))
+                                                .file(new MockMultipartFile("file", "large.txt", "text/plain", new byte[1025]))
                         .header("Authorization", "Bearer " + ownerToken))
                 .andExpect(status().isPayloadTooLarge())
                 .andExpect(jsonPath("$.type").value("about:file-too-large"))
@@ -187,7 +216,7 @@ class DocumentControllerIT {
         String ownerToken = jwtService.generateToken(toUserDetails(owner));
 
         mockMvc.perform(multipart("/api/documents/" + document.getId() + "/replace")
-                        .file(new MockMultipartFile("file", "large.txt", "text/plain", "too large".getBytes()))
+                                                .file(new MockMultipartFile("file", "large.txt", "text/plain", new byte[1025]))
                         .header("Authorization", "Bearer " + ownerToken)
                         .with(request -> {
                             request.setMethod("PUT");
@@ -429,4 +458,45 @@ class DocumentControllerIT {
                 .authorities("ROLE_" + user.getRole().name())
                 .build();
     }
+
+        private byte[] createPdfBytes(boolean withJavaScriptAction) {
+                String catalog = "<< /Type /Catalog /Pages 2 0 R" + (withJavaScriptAction ? " /OpenAction 5 0 R" : "") + " >>";
+                String pages = "<< /Type /Pages /Kids [3 0 R] /Count 1 >>";
+                String page = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R /Resources << >> >>";
+                String stream = "<< /Length 0 >>\nstream\n\nendstream";
+                String action = "<< /Type /Action /S /JavaScript /JS (app.alert('x')) >>";
+
+                StringBuilder builder = new StringBuilder("%PDF-1.7\n");
+                int objectCount = withJavaScriptAction ? 5 : 4;
+
+                int[] offsets = new int[objectCount + 1];
+                for (int index = 1; index <= objectCount; index++) {
+                        offsets[index] = builder.toString().getBytes(StandardCharsets.US_ASCII).length;
+                        builder.append(index).append(" 0 obj\n");
+                        switch (index) {
+                                case 1 -> builder.append(catalog);
+                                case 2 -> builder.append(pages);
+                                case 3 -> builder.append(page);
+                                case 4 -> builder.append(stream);
+                                case 5 -> builder.append(action);
+                                default -> throw new IllegalArgumentException("Unexpected object index");
+                        }
+                        builder.append("\nendobj\n");
+                }
+
+                int xrefOffset = builder.toString().getBytes(StandardCharsets.US_ASCII).length;
+                builder.append("xref\n");
+                builder.append("0 ").append(objectCount + 1).append("\n");
+                builder.append("0000000000 65535 f \n");
+                for (int index = 1; index <= objectCount; index++) {
+                        builder.append(String.format("%010d 00000 n \n", offsets[index]));
+                }
+                builder.append("trailer\n");
+                builder.append("<< /Root 1 0 R /Size ").append(objectCount + 1).append(" >>\n");
+                builder.append("startxref\n");
+                builder.append(xrefOffset).append("\n");
+                builder.append("%%EOF");
+
+                return builder.toString().getBytes(StandardCharsets.US_ASCII);
+        }
 }

@@ -7,7 +7,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.5.14</version>
+        <version>3.5.15</version>
         <relativePath/>
     </parent>
 
@@ -26,6 +26,7 @@
         <logstash-logback-encoder.version>8.0</logstash-logback-encoder.version>
         <log4j2.version>2.26.0</log4j2.version>
         <netty.version>4.1.135.Final</netty.version>
+        <pdfbox.version>3.0.5</pdfbox.version>
         <postgresql.version>42.7.11</postgresql.version>
         <tomcat.version>10.1.55</tomcat.version>
         <surefire.version>3.5.6</surefire.version>
@@ -96,6 +97,11 @@
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
             <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>pdfbox</artifactId>
+            <version>${pdfbox.version}</version>
         </dependency>
         <dependency>
             <groupId>org.flywaydb</groupId>
