@@ -6,6 +6,8 @@ Phase 2 Sprint 2 extends the production delivery path with operational assurance
 
 The primary source for Sprint 2 scope is [Planning.md](Planning.md). This summary consolidates the implemented evidence for `SDR-011` and `SDR-012` and leaves placeholders for the remaining Sprint 2 workstreams so evidence can be added in the same structure as Sprint 1.
 
+This summary also captures the document upload hardening work implemented in the backend. The upload path now enforces a configurable PDF-only allowlist and inspects PDF content before storage so the application accepts only valid, structurally safe PDF files.
+
 ### Phase 2 Sprint 2 Activities Summary
 
 Sprint 2 work is organized around the following themes derived from [Planning.md](Planning.md):
@@ -30,7 +32,8 @@ The current Sprint 2 delivery covers:
 3. `SDR-012` automated rollback after failed post-deployment validation.
 4. Deployment alert issue evidence with CODEOWNERS notification/assignment.
 5. `SR-022` domain validation value objects for document metadata and audit fields.
-6. Placeholders for the remaining Sprint 2 operational and domain-validation work.
+6. Document upload hardening for PDF-only validation and malicious PDF detection.
+7. Placeholders for the remaining Sprint 2 operational and domain-validation work.
 
 ## 3. Current Delivered Artifacts
 
@@ -66,6 +69,7 @@ The current Sprint 2 delivery covers:
 | Structured application logging | `NFR-013` | Placeholder: add logging configuration and parsed log evidence when complete. |
 | Domain validation value objects for user and department | `SR-021` | Placeholder: add value object classes, mapper updates, and test evidence when complete. |
 | Domain validation value objects for document and audit | `SR-022`, `SR-008`, `SR-010` | [DocumentMetadata](../../../backend/src/main/java/com/desofs/project/document/model/DocumentMetadata.java), [AuditFields](../../../backend/src/main/java/com/desofs/project/audit/model/AuditFields.java), mapper hydration in [DocumentPersistenceMapper](../../../backend/src/main/java/com/desofs/project/document/mapper/DocumentPersistenceMapper.java) and [AuditPersistenceMapper](../../../backend/src/main/java/com/desofs/project/audit/mapper/AuditPersistenceMapper.java), invalid-object tests in [DocumentTest](../../../backend/src/test/java/com/desofs/project/document/model/DocumentTest.java), [AuditLogTest](../../../backend/src/test/java/com/desofs/project/audit/model/AuditLogTest.java), [DocumentPersistenceMapperTest](../../../backend/src/test/java/com/desofs/project/document/mapper/DocumentPersistenceMapperTest.java), and [AuditPersistenceMapperTest](../../../backend/src/test/java/com/desofs/project/audit/mapper/AuditPersistenceMapperTest.java). |
+| PDF upload validation and malicious content inspection | `SDR-014`, `SR-022`, security hardening | [DocumentUploadValidationService](../../../backend/src/main/java/com/desofs/project/document/services/DocumentUploadValidationService.java), configurable allowlist in [application.yml](../../../backend/src/main/resources/application.yml), upload flow integration in [DocumentService](../../../backend/src/main/java/com/desofs/project/document/services/DocumentService.java), and validation tests in [DocumentUploadValidationServiceTest](../../../backend/src/test/java/com/desofs/project/document/services/DocumentUploadValidationServiceTest.java) and [DocumentControllerIT](../../../backend/src/test/java/com/desofs/project/document/controller/DocumentControllerIT.java). |
 | Additional security-focused tests | `SDR-014`, `SDR-008` | Placeholder: add JUnit/MockMvc deny-path tests and CI evidence when complete. |
 
 ## 5. Current Consolidated Evidence
@@ -158,6 +162,25 @@ Local validation evidence collected during Sprint 2:
 - Negative-path tests cover invalid document metadata, incomplete audit fields, and invalid mapper hydration.
 
 Acceptance status: invalid document and audit domain objects are rejected before persistence-facing domain objects are returned to services.
+
+### PDF Upload Validation And Security Inspection
+
+The document upload path now enforces two checks before a file is stored:
+
+- The upload allowlist is configurable through `app.file-upload.allowed-content-types` in [application.yml](../../../backend/src/main/resources/application.yml). By default, only `application/pdf` is accepted.
+- The service uses Apache Tika to detect the real file type from the uploaded bytes instead of trusting the client-provided content type.
+- PDF files are parsed with Apache PDFBox before storage. The validator rejects PDFs that contain active or dangerous structures such as JavaScript actions, launch actions, rich media execution, form submission actions, embedded-file references, or other additional actions on the catalog, page, or annotation layers.
+
+This means the application does not just check the filename or the declared MIME type. It confirms that the uploaded content is actually a PDF and blocks common malicious PDF behaviors before the file can be written to disk.
+
+If the file is not a PDF, the API returns `415 Unsupported Media Type`. If the file is a PDF but fails the security inspection, the API returns `400 Bad Request` with a safe problem detail response. The upload and replace flows share the same validation service, so the policy is enforced consistently in both entry points.
+
+Local validation evidence collected during Sprint 2:
+
+- `DocumentUploadValidationServiceTest` covers acceptance of a safe generated PDF, rejection of non-PDF content, and rejection of a PDF containing JavaScript.
+- `DocumentControllerIT` covers the upload and replace endpoints, including the PDF-only policy and the malicious-PDF rejection path.
+
+Acceptance status: only configured PDF types are accepted, and PDFs are scanned for dangerous active content before storage.
 
 ## 6. Sprint 2 Placeholders For Remaining Evidence
 
