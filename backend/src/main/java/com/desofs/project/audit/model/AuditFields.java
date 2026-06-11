@@ -1,5 +1,7 @@
 package com.desofs.project.audit.model;
 
+import com.desofs.project.shared.validation.BoundedText;
+
 import java.time.LocalDateTime;
 import java.util.UUID;
 
