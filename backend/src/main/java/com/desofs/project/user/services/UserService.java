@@ -8,8 +8,11 @@ import com.desofs.project.user.dtos.RegisterRequest;
 import com.desofs.project.user.dtos.UpdateUserRequest;
 import com.desofs.project.user.dtos.UserDto;
 import com.desofs.project.user.mapper.UserDtoMapper;
+import com.desofs.project.user.model.EmailAddress;
+import com.desofs.project.user.model.Password;
 import com.desofs.project.user.model.Role;
 import com.desofs.project.user.model.User;
+import com.desofs.project.user.model.Username;
 import com.desofs.project.user.repositories.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -53,9 +56,9 @@ public class UserService implements IUserService {
         }
 
         User user = User.builder()
-                .username(request.getUsername())
-                .email(request.getEmail())
-                .password(passwordEncoder.encode(request.getPassword()))
+                .username(Username.of(request.getUsername()))
+                .email(EmailAddress.of(request.getEmail()))
+                .password(Password.of(passwordEncoder.encode(request.getPassword())))
                 .role(Role.USER)
                 .build();
 
@@ -105,7 +108,7 @@ public class UserService implements IUserService {
             if (userRepository.existsByEmail(request.getEmail())) {
                 throw new IllegalArgumentException("Email already in use");
             }
-            user.setEmail(request.getEmail());
+            user.setEmail(EmailAddress.of(request.getEmail()));
         }
 
         User saved = userRepository.save(user);

@@ -3,7 +3,10 @@ package com.desofs.project.user.mapper;
 import com.desofs.project.department.dbSchema.DepartmentEntity;
 import com.desofs.project.department.model.Department;
 import com.desofs.project.user.dbSchema.UserEntity;
+import com.desofs.project.user.model.EmailAddress;
+import com.desofs.project.user.model.Password;
 import com.desofs.project.user.model.User;
+import com.desofs.project.user.model.Username;
 import org.hibernate.LazyInitializationException;
 import org.springframework.stereotype.Component;
 import lombok.extern.slf4j.Slf4j;
@@ -30,9 +33,9 @@ public class UserPersistenceMapper {
         }
         return User.builder()
                 .id(entity.getId())
-                .username(entity.getUsername())
-                .email(entity.getEmail())
-                .password(entity.getPassword())
+                .username(Username.of(entity.getUsername()))
+                .email(EmailAddress.of(entity.getEmail()))
+                .password(Password.of(entity.getPassword()))
                 .role(entity.getRole())
                 .createdAt(entity.getCreatedAt())
                 .departments(departments)
