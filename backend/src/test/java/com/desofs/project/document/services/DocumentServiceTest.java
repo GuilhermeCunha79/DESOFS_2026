@@ -290,9 +290,11 @@ class DocumentServiceTest {
         when(userRepository.findByUsername("manager")).thenReturn(Optional.of(manager));
         when(fileStorageService.readFile(testDocument.getFilepath())).thenReturn("content".getBytes());
 
-        byte[] result = documentService.downloadDocument(testDocId, "manager");
+        DocumentDownload result = documentService.downloadDocument(testDocId, "manager");
 
-        assertThat(result).isEqualTo("content".getBytes());
+        assertThat(result.content()).isEqualTo("content".getBytes());
+        assertThat(result.contentType()).isEqualTo("text/plain");
+        assertThat(result.filename()).isEqualTo("test.txt");
         verify(auditService).log(eq("DOWNLOAD"), eq("Document"), eq(testDocId.toString()), eq(manager.getId()),
                 contains("test.txt"));
     }
