@@ -187,6 +187,45 @@ class RepositoryImplDataJpaTest {
     }
 
     @Test
+    void listQueries_TreatLikeWildcardsAsLiteralSearchText() {
+        User owner = userRepository.save(user("literal-owner", "literal-owner@example.com", Role.USER));
+        User manager = userRepository.save(user("literal-manager", "literal-manager@example.com", Role.MANAGER));
+        departmentRepository.save(Department.builder()
+                .name("100%_Security")
+                .description("Literal wildcard department")
+                .createdBy(manager.getId())
+                .build());
+        departmentRepository.save(Department.builder()
+                .name("100xxSecurity")
+                .description("Wildcard-looking alternative")
+                .createdBy(manager.getId())
+                .build());
+
+        documentRepository.save(Document.builder()
+                .filename("100%_plan.txt")
+                .filepath("/tmp/desofs/100-percent-plan.txt")
+                .contentType("text/plain")
+                .size(4L)
+                .owner(owner)
+                .build());
+        documentRepository.save(Document.builder()
+                .filename("100xxplan.txt")
+                .filepath("/tmp/desofs/100xxplan.txt")
+                .contentType("text/plain")
+                .size(5L)
+                .owner(owner)
+                .build());
+
+        assertThat(departmentRepository.listDepartments("100%_", PageRequest.of(0, 10)).getContent())
+                .extracting(Department::getName)
+                .containsExactly("100%_Security");
+        assertThat(documentRepository.listDocuments(
+                owner.getId(), Role.USER, "100%_", null, PageRequest.of(0, 10)).getContent())
+                .extracting(Document::getFilename)
+                .containsExactly("100%_plan.txt");
+    }
+
+    @Test
     void auditRepository_CoversAppendOnlySaveAndQueries() {
         UUID actorId = UUID.randomUUID();
         AuditLog created = auditRepository.save(AuditLog.builder()

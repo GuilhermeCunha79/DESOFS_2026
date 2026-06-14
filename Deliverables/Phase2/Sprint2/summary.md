@@ -4,9 +4,11 @@
 
 Phase 2 Sprint 2 extends the production delivery path with operational assurance after deployment. The sprint work keeps the Phase 1 SSDLC traceability model and adds controls that validate the deployed production service, fail the deployment when post-deploy checks fail, and trigger an automated rollback during the same workflow run.
 
-The primary source for Sprint 2 scope is [Planning.md](Planning.md). This summary consolidates the implemented evidence for `SDR-011` and `SDR-012` and leaves placeholders for the remaining Sprint 2 workstreams so evidence can be added in the same structure as Sprint 1.
+The primary source for Sprint 2 scope is [Planning.md](Planning.md). This summary consolidates the implemented evidence for `SDR-011`, `SDR-012`, `NFR-014`, `SR-023`, and `SDR-014`, and leaves placeholders for the remaining Sprint 2 workstreams so evidence can be added in the same structure as Sprint 1.
 
 This summary also captures the document upload hardening work implemented in the backend. The upload path now enforces a configurable PDF-only allowlist and inspects PDF content before storage so the application accepts only valid, structurally safe PDF files.
+
+Sprint 2 also closes selected OWASP ASVS V1 and V4 evidence gaps. V1 coverage was strengthened through response-header sanitization and literal search-pattern handling, while V4 coverage was strengthened through explicit API content-type behavior and HTTP method allowlisting.
 
 ### Phase 2 Sprint 2 Activities Summary
 
@@ -16,6 +18,7 @@ Sprint 2 work is organized around the following themes derived from [Planning.md
 - Post-deployment assurance: production performance smoke tests, lightweight production security tests, public application URL validation, and workflow summaries.
 - Rollback and deployment recovery: Swarm rollback automation, readiness checks after rollback, and deployment alert issues for review and auditability.
 - Domain validation and security test expansion: domain-level value objects, additional deny-path tests, and updated engineering guidance.
+- ASVS V1/V4 hardening: encoding and sanitization at interpreter-sensitive boundaries, explicit REST response semantics, and unsupported HTTP method rejection.
 
 ### Information Organization Rationale
 
@@ -33,7 +36,10 @@ The current Sprint 2 delivery covers:
 4. Deployment alert issue evidence with CODEOWNERS notification/assignment.
 5. `SR-022` domain validation value objects for document metadata and audit fields.
 6. Document upload hardening for PDF-only validation and malicious PDF detection.
-7. Placeholders for the remaining Sprint 2 operational and domain-validation work.
+7. `NFR-014` API HTTP semantics and method hardening.
+8. `SR-023` encoding and search-pattern sanitization hardening.
+9. `SDR-014` additional security-focused tests and ASVS V1/V4 evidence updates.
+10. Placeholders for the remaining Sprint 2 operational and domain-validation work.
 
 ## 3. Current Delivered Artifacts
 
@@ -51,8 +57,18 @@ The current Sprint 2 delivery covers:
 - [images/deployment-notification-issue-details.png](images/deployment-notification-issue-details.png)
 - [../../../backend/src/main/java/com/desofs/project/document/model/DocumentMetadata.java](../../../backend/src/main/java/com/desofs/project/document/model/DocumentMetadata.java)
 - [../../../backend/src/main/java/com/desofs/project/audit/model/AuditFields.java](../../../backend/src/main/java/com/desofs/project/audit/model/AuditFields.java)
+- [../../../backend/src/main/java/com/desofs/project/config/SecurityConfig.java](../../../backend/src/main/java/com/desofs/project/config/SecurityConfig.java)
+- [../../../backend/src/main/java/com/desofs/project/document/controller/DocumentController.java](../../../backend/src/main/java/com/desofs/project/document/controller/DocumentController.java)
+- [../../../backend/src/main/java/com/desofs/project/document/services/DocumentDownload.java](../../../backend/src/main/java/com/desofs/project/document/services/DocumentDownload.java)
+- [../../../backend/src/main/java/com/desofs/project/shared/persistence/LikePatternEscaper.java](../../../backend/src/main/java/com/desofs/project/shared/persistence/LikePatternEscaper.java)
+- [../../../backend/src/main/java/com/desofs/project/document/repositories/DocumentRepositoryImpl.java](../../../backend/src/main/java/com/desofs/project/document/repositories/DocumentRepositoryImpl.java)
+- [../../../backend/src/main/java/com/desofs/project/department/repositories/DepartmentRepositoryImpl.java](../../../backend/src/main/java/com/desofs/project/department/repositories/DepartmentRepositoryImpl.java)
 - [../../../backend/src/test/java/com/desofs/project/document/model/DocumentTest.java](../../../backend/src/test/java/com/desofs/project/document/model/DocumentTest.java)
 - [../../../backend/src/test/java/com/desofs/project/audit/model/AuditLogTest.java](../../../backend/src/test/java/com/desofs/project/audit/model/AuditLogTest.java)
+- [../../../backend/src/test/java/com/desofs/project/document/controller/ApiHttpSemanticsIT.java](../../../backend/src/test/java/com/desofs/project/document/controller/ApiHttpSemanticsIT.java)
+- [../../../backend/src/test/java/com/desofs/project/document/controller/DocumentControllerTest.java](../../../backend/src/test/java/com/desofs/project/document/controller/DocumentControllerTest.java)
+- [../../../backend/src/test/java/com/desofs/project/repositories/RepositoryImplDataJpaTest.java](../../../backend/src/test/java/com/desofs/project/repositories/RepositoryImplDataJpaTest.java)
+- [ASVS_5.0_Tracker.xlsx](ASVS_5.0_Tracker.xlsx)
 
 ## 4. Sprint 2 Evidence Register
 
@@ -67,10 +83,12 @@ The current Sprint 2 delivery covers:
 | Grafana logging and observability integration | `NFR-011` | Placeholder: add Grafana dashboard/log evidence when complete. |
 | Automated volume backups | `NFR-012` | Placeholder: add backup script, schedule, restore command, and restore evidence when complete. |
 | Structured application logging | `NFR-013` | Placeholder: add logging configuration and parsed log evidence when complete. |
+| API HTTP semantics and method hardening | `NFR-014`, `SDR-014`, ASVS V4 | [SecurityConfig](../../../backend/src/main/java/com/desofs/project/config/SecurityConfig.java), [DocumentController](../../../backend/src/main/java/com/desofs/project/document/controller/DocumentController.java), [DocumentDownload](../../../backend/src/main/java/com/desofs/project/document/services/DocumentDownload.java), and [ApiHttpSemanticsIT](../../../backend/src/test/java/com/desofs/project/document/controller/ApiHttpSemanticsIT.java). |
 | Domain validation value objects for user and department | `SR-021` | Placeholder: add value object classes, mapper updates, and test evidence when complete. |
 | Domain validation value objects for document and audit | `SR-022`, `SR-008`, `SR-010` | [DocumentMetadata](../../../backend/src/main/java/com/desofs/project/document/model/DocumentMetadata.java), [AuditFields](../../../backend/src/main/java/com/desofs/project/audit/model/AuditFields.java), mapper hydration in [DocumentPersistenceMapper](../../../backend/src/main/java/com/desofs/project/document/mapper/DocumentPersistenceMapper.java) and [AuditPersistenceMapper](../../../backend/src/main/java/com/desofs/project/audit/mapper/AuditPersistenceMapper.java), invalid-object tests in [DocumentTest](../../../backend/src/test/java/com/desofs/project/document/model/DocumentTest.java), [AuditLogTest](../../../backend/src/test/java/com/desofs/project/audit/model/AuditLogTest.java), [DocumentPersistenceMapperTest](../../../backend/src/test/java/com/desofs/project/document/mapper/DocumentPersistenceMapperTest.java), and [AuditPersistenceMapperTest](../../../backend/src/test/java/com/desofs/project/audit/mapper/AuditPersistenceMapperTest.java). |
 | PDF upload validation and malicious content inspection | `SDR-014`, `SR-022`, security hardening | [DocumentUploadValidationService](../../../backend/src/main/java/com/desofs/project/document/services/DocumentUploadValidationService.java), configurable allowlist in [application.yml](../../../backend/src/main/resources/application.yml), upload flow integration in [DocumentService](../../../backend/src/main/java/com/desofs/project/document/services/DocumentService.java), and validation tests in [DocumentUploadValidationServiceTest](../../../backend/src/test/java/com/desofs/project/document/services/DocumentUploadValidationServiceTest.java) and [DocumentControllerIT](../../../backend/src/test/java/com/desofs/project/document/controller/DocumentControllerIT.java). |
-| Additional security-focused tests | `SDR-014`, `SDR-008` | Placeholder: add JUnit/MockMvc deny-path tests and CI evidence when complete. |
+| Encoding and search-pattern sanitization hardening | `SR-023`, `SDR-014`, ASVS V1 | [DocumentController](../../../backend/src/main/java/com/desofs/project/document/controller/DocumentController.java), [LikePatternEscaper](../../../backend/src/main/java/com/desofs/project/shared/persistence/LikePatternEscaper.java), [DocumentRepositoryImpl](../../../backend/src/main/java/com/desofs/project/document/repositories/DocumentRepositoryImpl.java), [DepartmentRepositoryImpl](../../../backend/src/main/java/com/desofs/project/department/repositories/DepartmentRepositoryImpl.java), [DocumentControllerTest](../../../backend/src/test/java/com/desofs/project/document/controller/DocumentControllerTest.java), [RepositoryImplDataJpaTest](../../../backend/src/test/java/com/desofs/project/repositories/RepositoryImplDataJpaTest.java), and [ASVS_5.0_Tracker.xlsx](ASVS_5.0_Tracker.xlsx). |
+| Additional security-focused tests | `SDR-014`, `SDR-008`, `NFR-014`, `SR-023` | [ApiHttpSemanticsIT](../../../backend/src/test/java/com/desofs/project/document/controller/ApiHttpSemanticsIT.java), [DocumentControllerTest](../../../backend/src/test/java/com/desofs/project/document/controller/DocumentControllerTest.java), [DocumentServiceTest](../../../backend/src/test/java/com/desofs/project/document/services/DocumentServiceTest.java), [RepositoryImplDataJpaTest](../../../backend/src/test/java/com/desofs/project/repositories/RepositoryImplDataJpaTest.java), and passing Maven test evidence. |
 
 ## 5. Current Consolidated Evidence
 
@@ -182,6 +200,55 @@ Local validation evidence collected during Sprint 2:
 
 Acceptance status: only configured PDF types are accepted, and PDFs are scanned for dangerous active content before storage.
 
+### NFR-014 - API HTTP Semantics And Method Hardening
+
+`NFR-014` is implemented through explicit REST response behavior and method restrictions:
+
+- JSON API responses are verified to declare `application/json`.
+- ProblemDetail error responses are verified to declare `application/problem+json`.
+- Document downloads now return the stored document media type, with a safe fallback for blank or invalid media types.
+- Text and XML-compatible download media types receive `charset=UTF-8` when no charset is already defined.
+- `SecurityConfig` defines a `StrictHttpFirewall` HTTP method allowlist for `GET`, `POST`, `PUT`, `DELETE`, `HEAD`, and `OPTIONS`, blocking unsupported methods such as `TRACE` and `PATCH` before they can reach application handlers.
+
+Local validation evidence collected during Sprint 2:
+
+- `ApiHttpSemanticsIT` verifies JSON content type, ProblemDetail content type, PDF download content type, safe download filename behavior, and rejection of unsupported HTTP methods.
+- `DocumentControllerTest` verifies controller-level media type resolution for downloads.
+
+Acceptance status: API response content types and unsupported method behavior are now covered by automated tests and recorded in the Sprint 2 ASVS V4 tracker evidence.
+
+### SR-023 - Encoding And Search-Pattern Sanitization Hardening
+
+`SR-023` is implemented through two targeted ASVS V1 hardening changes:
+
+- Document download headers are no longer built by concatenating untrusted or database-originated strings into `Content-Disposition`. The controller sanitizes filenames with a conservative allowlist, falls back to the document UUID when necessary, and generates the header through Spring `ContentDisposition`.
+- Department and document directory search filters now escape SQL `LIKE` metacharacters (`%`, `_`, and the escape character) before query execution. Search input remains parameterized and wildcard-like characters are treated as literal text, not query-control syntax.
+
+Local validation evidence collected during Sprint 2:
+
+- `DocumentControllerTest` verifies that CR/LF header-injection input is not reflected in the final `Content-Disposition` header.
+- `RepositoryImplDataJpaTest` verifies that `100%_` matches only records containing the literal `%_` sequence and does not broaden the result set through wildcard semantics.
+- `ASVS_5.0_Tracker.xlsx` was updated for V1 with implementation evidence and scoped `Not Applicable` decisions where the relevant interpreter or feature is not part of the REST API.
+
+Acceptance status: response-header encoding and search-pattern escaping are implemented and tested, and the V1 ASVS tracker now records the evidence.
+
+### SDR-014 - Additional Security-Focused Tests
+
+`SDR-014` is completed for the Sprint 2 ASVS V1/V4 changes. The added and updated tests cover:
+
+- safe download response headers and stored download content types;
+- JSON and ProblemDetail media type behavior;
+- blocked unsupported HTTP methods;
+- literal handling of SQL `LIKE` metacharacters in document and department search filters;
+- service propagation of download metadata used by the controller.
+
+Local validation evidence collected during Sprint 2:
+
+- `mvn -q -f backend/pom.xml "-Dtest=DocumentControllerTest,DocumentServiceTest,RepositoryImplDataJpaTest,ApiHttpSemanticsIT" test` passed.
+- `mvn -q -f backend/pom.xml test` passed.
+
+Acceptance status: the Sprint 2 security-focused tests pass locally and provide direct evidence for the `NFR-014`, `SR-023`, ASVS V1, and ASVS V4 updates.
+
 ## 6. Sprint 2 Placeholders For Remaining Evidence
 
 - `NFR-010 Production Prometheus monitoring`: add Prometheus deployment evidence, scrape target evidence, and dashboard/screenshot references.
@@ -189,7 +256,6 @@ Acceptance status: only configured PDF types are accepted, and PDFs are scanned 
 - `NFR-012 Automated volume backups`: add backup script references, schedule configuration, and restore verification output.
 - `NFR-013 Structured application logging`: add logging configuration references and evidence that logs are parseable by the observability stack.
 - `SR-021 Domain validation value objects (User, Department)`: add implementation references and invalid-object test evidence.
-- `SDR-014 Additional security-focused tests`: add new deny-path/security test references and CI evidence.
 
 ## 7. Sprint 2 Handoff Priorities
 

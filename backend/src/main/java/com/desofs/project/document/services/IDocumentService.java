@@ -12,7 +12,7 @@ import java.util.UUID;
 public interface IDocumentService {
     DocumentDto upload(MultipartFile file, String username, UUID departmentId) throws IOException;
     DocumentDto getDocument(UUID id, String username);
-    byte[] downloadDocument(UUID id, String username) throws IOException;
+    DocumentDownload downloadDocument(UUID id, String username) throws IOException;
     List<DocumentDto> listDocuments(String username);
     PageResponse<DocumentDto> listDocuments(String username, String filename, UUID departmentId, Pageable pageable);
     DocumentDto replaceDocument(UUID id, MultipartFile file, String username) throws IOException;
