@@ -138,7 +138,7 @@ class DocumentControllerIT {
         mockMvc.perform(get("/api/documents/" + uploaded.getId() + "/download")
                         .header("Authorization", "Bearer " + ownerToken))
                 .andExpect(status().isOk())
-                .andExpect(header().string("Content-Disposition", "attachment; filename=\"" + uploaded.getId() + "\""))
+                .andExpect(header().string("Content-Disposition", "attachment; filename=\"private.pdf\""))
                 .andExpect(content().bytes(createPdfBytes(false)));
 
         // cleanup

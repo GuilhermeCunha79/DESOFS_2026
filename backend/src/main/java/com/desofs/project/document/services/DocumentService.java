@@ -7,9 +7,6 @@ import com.desofs.project.document.dtos.DocumentDto;
 import com.desofs.project.document.mapper.DocumentDtoMapper;
 import com.desofs.project.document.model.Document;
 import com.desofs.project.document.repositories.DocumentRepository;
-import com.desofs.project.document.services.DocumentUploadValidationService;
-import com.desofs.project.document.services.ValidatedUpload;
-import com.desofs.project.infrastructure.filesystem.FileStorageService;
 import com.desofs.project.shared.exceptions.DepartmentNotFoundException;
 import com.desofs.project.shared.exceptions.DocumentNotFoundException;
 import com.desofs.project.shared.exceptions.EmptyFileException;
@@ -107,12 +104,12 @@ public class DocumentService implements IDocumentService {
 
     @Override
     @Transactional(readOnly = true)
-    public byte[] downloadDocument(UUID id, String username) throws IOException {
+    public DocumentDownload downloadDocument(UUID id, String username) throws IOException {
         Document document = documentRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Document not found: " + id));
+                .orElseThrow(() -> new DocumentNotFoundException(id));
 
         User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new IllegalArgumentException("User not found: " + username));
+                .orElseThrow(UserNotFoundException::new);
 
         if (!canAccessDocument(user, document)) {
             throw new AccessDeniedException("Access denied");
@@ -122,7 +119,10 @@ public class DocumentService implements IDocumentService {
                 "Document downloaded: " + document.getFilename());
         log.info("Document downloaded. documentId={}, userId={}", document.getId(), user.getId());
 
-        return fileStorageService.readFile(document.getFilepath());
+        return new DocumentDownload(
+                fileStorageService.readFile(document.getFilepath()),
+                document.getContentType(),
+                document.getFilename());
     }
 
     @Override

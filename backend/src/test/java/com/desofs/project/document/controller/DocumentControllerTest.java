@@ -1,6 +1,7 @@
 package com.desofs.project.document.controller;
 
 import com.desofs.project.document.dtos.DocumentDto;
+import com.desofs.project.document.services.DocumentDownload;
 import com.desofs.project.document.services.IDocumentService;
 import com.desofs.project.shared.dtos.PageResponse;
 import com.desofs.project.shared.exceptions.EmptyFileException;
@@ -13,11 +14,13 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;
 
@@ -68,14 +71,18 @@ class DocumentControllerTest {
         DocumentDto dto = DocumentDto.builder().id(id).filename("a.txt").build();
         PageResponse<DocumentDto> page = PageResponse.<DocumentDto>builder().content(List.of(dto)).build();
         when(documentService.getDocument(id, "alice")).thenReturn(dto);
-        when(documentService.downloadDocument(id, "alice")).thenReturn("data".getBytes());
+        when(documentService.downloadDocument(id, "alice"))
+                .thenReturn(new DocumentDownload("data".getBytes(), "text/plain", "report\r\nX-Injected: yes.pdf"));
         when(documentService.listDocuments("alice")).thenReturn(List.of(dto));
         when(documentService.listDocuments(eq("alice"), eq("a"), eq(departmentId), any(Pageable.class))).thenReturn(page);
 
         assertThat(controller.getDocument(id, principal("alice")).getBody()).isEqualTo(dto);
         assertThat(controller.downloadDocument(id, principal("alice")).getBody()).isEqualTo("data".getBytes());
+        assertThat(controller.downloadDocument(id, principal("alice")).getHeaders().getContentType())
+                .isEqualTo(new MediaType(MediaType.TEXT_PLAIN, StandardCharsets.UTF_8));
         assertThat(controller.downloadDocument(id, principal("alice")).getHeaders().getFirst("Content-Disposition"))
-                .contains(id.toString());
+                .contains("report__X-Injected__yes.pdf")
+                .doesNotContain("\r", "\n", "X-Injected:");
         assertThat(controller.listDocuments(principal("alice")).getBody()).containsExactly(dto);
         assertThat(controller.listDocuments("a", departmentId, 0, 10, principal("alice")).getBody()).isEqualTo(page);
     }

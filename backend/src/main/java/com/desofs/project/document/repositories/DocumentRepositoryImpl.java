@@ -4,6 +4,7 @@ import com.desofs.project.department.dbSchema.DepartmentEntity;
 import com.desofs.project.document.mapper.DocumentPersistenceMapper;
 import com.desofs.project.document.dbSchema.DocumentEntity;
 import com.desofs.project.document.model.Document;
+import com.desofs.project.shared.persistence.LikePatternEscaper;
 import com.desofs.project.user.dbSchema.UserEntity;
 import com.desofs.project.user.model.Role;
 import jakarta.persistence.EntityManager;
@@ -24,7 +25,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -150,7 +150,8 @@ public class DocumentRepositoryImpl implements DocumentRepository {
         if (filename != null && !filename.isBlank()) {
             predicates.add(criteriaBuilder.like(
                     criteriaBuilder.lower(document.get("filename")),
-                    "%" + filename.toLowerCase(Locale.ROOT) + "%"));
+                    LikePatternEscaper.containsIgnoreCase(filename),
+                    LikePatternEscaper.ESCAPE_CHARACTER));
         }
 
         if (departmentId != null) {

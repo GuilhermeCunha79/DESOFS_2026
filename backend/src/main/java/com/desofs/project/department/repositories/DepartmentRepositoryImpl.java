@@ -3,6 +3,7 @@ package com.desofs.project.department.repositories;
 import com.desofs.project.department.mapper.DepartmentPersistenceMapper;
 import com.desofs.project.department.dbSchema.DepartmentEntity;
 import com.desofs.project.department.model.Department;
+import com.desofs.project.shared.persistence.LikePatternEscaper;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
@@ -21,6 +22,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class DepartmentRepositoryImpl implements DepartmentRepository {
+
+    private static final String LIKE_ESCAPE_CLAUSE = " ESCAPE '" + LikePatternEscaper.ESCAPE_CHARACTER + "'";
 
     private final DepartmentPersistenceMapper persistenceMapper;
     @PersistenceContext
@@ -72,7 +75,9 @@ public class DepartmentRepositoryImpl implements DepartmentRepository {
     public Page<Department> listDepartments(String name, Pageable pageable) {
         boolean hasNameFilter = name != null && !name.isBlank();
         String jpql = hasNameFilter
-                ? "SELECT d FROM DepartmentEntity d WHERE LOWER(d.name) LIKE LOWER(CONCAT('%', :name, '%')) ORDER BY d.name ASC"
+                ? "SELECT d FROM DepartmentEntity d WHERE LOWER(d.name) LIKE :name"
+                + LIKE_ESCAPE_CLAUSE
+                + " ORDER BY d.name ASC"
                 : "SELECT d FROM DepartmentEntity d ORDER BY d.name ASC";
 
         TypedQuery<DepartmentEntity> query = entityManager.createQuery(
@@ -81,7 +86,7 @@ public class DepartmentRepositoryImpl implements DepartmentRepository {
                 .setMaxResults(pageable.getPageSize());
 
         if (hasNameFilter) {
-            query.setParameter("name", name);
+            query.setParameter("name", LikePatternEscaper.containsIgnoreCase(name));
         }
 
         List<Department> content = query.getResultList()
@@ -117,13 +122,14 @@ public class DepartmentRepositoryImpl implements DepartmentRepository {
     private long countDepartments(String name) {
         boolean hasNameFilter = name != null && !name.isBlank();
         String jpql = hasNameFilter
-                ? "SELECT COUNT(d) FROM DepartmentEntity d WHERE LOWER(d.name) LIKE LOWER(CONCAT('%', :name, '%'))"
+                ? "SELECT COUNT(d) FROM DepartmentEntity d WHERE LOWER(d.name) LIKE :name"
+                + LIKE_ESCAPE_CLAUSE
                 : "SELECT COUNT(d) FROM DepartmentEntity d";
 
         TypedQuery<Long> query = entityManager.createQuery(jpql, Long.class);
 
         if (hasNameFilter) {
-            query.setParameter("name", name);
+            query.setParameter("name", LikePatternEscaper.containsIgnoreCase(name));
         }
 
         return query.getSingleResult();
