@@ -45,15 +45,15 @@ public class User {
     }
 
     public String getUsername() {
-        return username.value();
+        return username == null ? null : username.value();
     }
 
     public String getEmail() {
-        return email.value();
+        return email == null ? null : email.value();
     }
 
     public String getPassword() {
-        return password.value();
+        return password == null ? null : password.value();
     }
 
 

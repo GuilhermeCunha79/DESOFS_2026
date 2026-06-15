@@ -50,7 +50,7 @@ public class Department {
     }
 
     public String getName() {
-        return name.value();
+        return name == null ? null : name.value();
     }
 
     public String getDescription() {
