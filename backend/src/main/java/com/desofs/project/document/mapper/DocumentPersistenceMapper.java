@@ -49,18 +49,31 @@ public class DocumentPersistenceMapper {
         if (entity == null) {
             return null;
         }
-        return User.builder().id(entity.getId()).username(entity.getUsername()).role(entity.getRole()).build();
+
+        User.UserBuilder builder = User.builder()
+                .id(entity.getId())
+                .role(entity.getRole());
+
+        if (entity.getUsername() != null) {
+            builder.username(entity.getUsername());
+        }
+
+        return builder.build();
     }
 
     private Department toDomainDepartmentShallow(DepartmentEntity entity) {
         if (entity == null) {
             return null;
         }
-        return Department.builder()
+        Department.DepartmentBuilder builder = Department.builder()
                 .id(entity.getId())
-                .name(entity.getName())
-                .managers(toDomainManagerRefs(entity))
-                .build();
+                .managers(toDomainManagerRefs(entity));
+
+        if (entity.getName() != null) {
+            builder.name(entity.getName());
+        }
+
+        return builder.build();
     }
 
     private java.util.Set<User> toDomainManagerRefs(DepartmentEntity entity) {

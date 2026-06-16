@@ -119,7 +119,7 @@ MAVEN_CLI_OPTS: -B -ntp -f backend/pom.xml
 | SAST | `sast-spotbugs` | Detect static security issues using SpotBugs with FindSecBugs. | SpotBugs XML reports. |
 | SCA | `sca-dependency-check` | Detect vulnerable third-party dependencies using OWASP Dependency-Check. | Dependency-Check XML and HTML reports. |
 | DAST | `dast-zap-baseline` | Start the API in an isolated Docker Compose runtime and run an authenticated OWASP ZAP API baseline scan. | ZAP JSON, HTML, Markdown, and XML reports plus runtime logs. |
-| Code quality gate | `sonarcloud` | Submit code, test, and coverage context to SonarQube/SonarCloud. | SonarCloud quality information and summary output. |
+| Code quality gate | `sonarcloud` | Submit code, test, and coverage context to SonarQube/SonarCloud and block the pipeline when the quality gate fails. | SonarCloud quality gate result, quality information, and summary output. |
 | Required aggregate gate | `required-devsecops-gates` | Fail the pipeline if any required upstream gate fails. | Test, security, and Sonar summaries plus final pass/fail status. |
 | Container image build and publish | `publish-container-image` | Build the production image from the validated JAR artifact, tag it immutably, and publish it only after container scanning passes. | Published Docker Hub tags, image digest, and metadata artifact. |
 | Container image vulnerability gate | `publish-container-image` | Run Trivy against the release image and block publication on High/Critical findings. | Trivy SARIF and text reports, plus GitHub code scanning upload. |
@@ -161,7 +161,7 @@ The CI workflow requires the repository secret `NVD_API_KEY` before running this
 
 The SonarQube job depends on the build, unit test, and integration test jobs. It downloads compiled classes and test artifacts so that the analysis has context for Java bytecode, JUnit reports, and JaCoCo coverage data.
 
-The job requires `SONAR_TOKEN` and uses `sonar-project.properties` to identify the project and organization. This supports centralized visibility over maintainability, reliability, coverage, and security-related quality indicators.
+The job requires `SONAR_TOKEN` and uses `sonar-project.properties` to identify the project and organization. The scanner waits for the SonarQube/SonarCloud quality gate result and exits with a failing status when the gate is not passed, so `required-devsecops-gates` also fails. This supports centralized visibility over maintainability, reliability, coverage, and security-related quality indicators while keeping the gate enforceable in CI.
 
 ### 6.5 Dynamic Application Security Testing
 

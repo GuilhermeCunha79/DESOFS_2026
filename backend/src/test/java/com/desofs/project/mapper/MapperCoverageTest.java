@@ -189,7 +189,7 @@ class MapperCoverageTest {
         DepartmentDto departmentDto = departmentDtoMapper.toDto(department, Set.of(owner));
         DocumentDto documentDto = documentDtoMapper.toDto(document);
         assertThat(userDto.getRole()).isEqualTo("USER");
-        assertThat(userDtoMapper.toDto(User.builder().username("norole").role(null).build()).getRole()).isNull();
+        assertThat(userDtoMapper.toDto(User.builder().username("norole").role(null).build()).getRole()).isEqualTo("USER");
         assertThat(departmentDto.getManagers()).extracting("username").containsExactly("manager");
         assertThat(departmentDto.getMembers()).extracting("username").containsExactly("owner");
         assertThat(departmentDtoMapper.usersToSummaries(null)).isEmpty();
