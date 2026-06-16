@@ -51,7 +51,19 @@ public class DepartmentPersistenceMapper {
     }
 
     private User toDomainUserShallow(UserEntity entity) {
-        return User.builder().id(entity.getId()).username(entity.getUsername()).role(entity.getRole()).build();
+        if (entity == null) {
+            return null;
+        }
+
+        User.UserBuilder builder = User.builder()
+                .id(entity.getId())
+                .role(entity.getRole());
+
+        if (entity.getUsername() != null) {
+            builder.username(entity.getUsername());
+        }
+
+        return builder.build();
     }
 
     private UserEntity toUserEntityRef(User user) {
