@@ -33,13 +33,15 @@ The current Sprint 2 delivery covers:
 1. Sprint backlog planning with status, owner, priority, and dependencies.
 2. `SDR-011` post-deployment validation tests after production deployment.
 3. `SDR-012` automated rollback after failed post-deployment validation.
-4. Deployment alert issue evidence with CODEOWNERS notification/assignment.
-5. `SR-022` domain validation value objects for document metadata and audit fields.
-6. Document upload hardening for PDF-only validation and malicious PDF detection.
-7. `NFR-014` API HTTP semantics and method hardening.
+4. `SDR-013` Deployment alert issue evidence with CODEOWNERS notification/assignment.
+5. `SR-021` domain validation value objects for user and department.
+6. `SR-022` domain validation value objects for document metadata and audit fields.
+7. `SR-017` Document upload hardening for PDF-only validation and malicious PDF detection.
 8. `SR-023` encoding and search-pattern sanitization hardening.
 9. `SDR-014` additional security-focused tests and ASVS V1/V4 evidence updates.
-10. Placeholders for the remaining Sprint 2 operational and domain-validation work.
+10. `NFR-014` API HTTP semantics and method hardening.
+11. `NFR-012` automated volume backups with retention and restore validation.
+12. `NFR-010` production Prometheus monitoring with alerting and Grafana dashboards.
 
 ## 3. Current Delivered Artifacts
 
@@ -47,9 +49,14 @@ The current Sprint 2 delivery covers:
 - [../../../.github/workflows/main-workflow.yml](../../../.github/workflows/main-workflow.yml)
 - [../../../.github/scripts/post-deploy-performance.py](../../../.github/scripts/post-deploy-performance.py)
 - [../../../.github/scripts/post-deploy-security.py](../../../.github/scripts/post-deploy-security.py)
+- [../../../.github/scripts/backup/backup.sh](../../../.github/scripts/backup/backup.sh)
+- [../../../.github/scripts/backup/backup-runbook.md](../../../.github/scripts/backup/backup-runbook.md)
 - [../../../deployment/remote-deploy.sh](../../../deployment/remote-deploy.sh)
 - [../../../deployment/remote-rollback.sh](../../../deployment/remote-rollback.sh)
 - [../../../deployment/docker-compose.swarm.yml](../../../deployment/docker-compose.swarm.yml)
+- [../../../deployment/observability/prometheus/prometheus.yml](../../../deployment/observability/prometheus/prometheus.yml)
+- [../../../deployment/observability/prometheus/rules/alerts.yml](../../../deployment/observability/prometheus/rules/alerts.yml)
+- [../../../deployment/observability/grafana/dashboards/desofs-overview.json](../../../deployment/observability/grafana/dashboards/desofs-overview.json)
 - [../../../deployment/README.md](../../../deployment/README.md)
 - [../../../infrastructure/terraform/README.md](../../../infrastructure/terraform/README.md)
 - [../../../infrastructure/terraform/envs/prod/outputs.tf](../../../infrastructure/terraform/envs/prod/outputs.tf)
@@ -72,23 +79,23 @@ The current Sprint 2 delivery covers:
 
 ## 4. Sprint 2 Evidence Register
 
-| Evidence area | Related planning items | Current artifact |
-|---|---|---|
-| Sprint planning and workstreams | All Sprint 2 items | [Planning.md](Planning.md) |
-| Post-deployment performance and security validation | `SDR-011`, `NFR-004`, `SDR-007` | `post-deploy-validation` job in [main-workflow.yml](../../../.github/workflows/main-workflow.yml), [post-deploy-performance.py](../../../.github/scripts/post-deploy-performance.py), [post-deploy-security.py](../../../.github/scripts/post-deploy-security.py) |
-| Public production validation URL configuration | `SDR-011`, `NFR-009` | `AWS_APP_BASE_URL` handling in [main-workflow.yml](../../../.github/workflows/main-workflow.yml), [Terraform outputs](../../../infrastructure/terraform/envs/prod/outputs.tf), [deployment README](../../../deployment/README.md) |
-| Automated rollback after validation failure | `SDR-012`, `SDR-011` | `rollback-on-post-deploy-failure` job in [main-workflow.yml](../../../.github/workflows/main-workflow.yml), [remote-rollback.sh](../../../deployment/remote-rollback.sh), Swarm rollback settings in [docker-compose.swarm.yml](../../../deployment/docker-compose.swarm.yml) |
-| Deployment alert and CODEOWNERS notification evidence | `SDR-011`, `SDR-012`, `SDR-009`, `SDR-010` | `notify-deployment` job in [main-workflow.yml](../../../.github/workflows/main-workflow.yml), [issue list screenshot](images/deployment-notification-issue-list.png), [issue details screenshot](images/deployment-notification-issue-details.png) |
-| Production Prometheus monitoring | `NFR-010` | Placeholder: add Prometheus UI/dashboard evidence and scrape configuration references when complete. |
-| Grafana logging and observability integration | `NFR-011` | Placeholder: add Grafana dashboard/log evidence when complete. |
-| Automated volume backups | `NFR-012` | Placeholder: add backup script, schedule, restore command, and restore evidence when complete. |
-| Structured application logging | `NFR-013` | Placeholder: add logging configuration and parsed log evidence when complete. |
-| API HTTP semantics and method hardening | `NFR-014`, `SDR-014`, ASVS V4 | [SecurityConfig](../../../backend/src/main/java/com/desofs/project/config/SecurityConfig.java), [DocumentController](../../../backend/src/main/java/com/desofs/project/document/controller/DocumentController.java), [DocumentDownload](../../../backend/src/main/java/com/desofs/project/document/services/DocumentDownload.java), and [ApiHttpSemanticsIT](../../../backend/src/test/java/com/desofs/project/document/controller/ApiHttpSemanticsIT.java). |
-| Domain validation value objects for user and department | `SR-021` | Placeholder: add value object classes, mapper updates, and test evidence when complete. |
+| Evidence area | Related planning items | Current artifact                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+|---|---|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Sprint planning and workstreams | All Sprint 2 items | [Planning.md](Planning.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Post-deployment performance and security validation | `SDR-011`, `NFR-004`, `SDR-007` | `post-deploy-validation` job in [main-workflow.yml](../../../.github/workflows/main-workflow.yml), [post-deploy-performance.py](../../../.github/scripts/post-deploy-performance.py), [post-deploy-security.py](../../../.github/scripts/post-deploy-security.py)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Public production validation URL configuration | `SDR-011`, `NFR-009` | `AWS_APP_BASE_URL` handling in [main-workflow.yml](../../../.github/workflows/main-workflow.yml), [Terraform outputs](../../../infrastructure/terraform/envs/prod/outputs.tf), [deployment README](../../../deployment/README.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Automated rollback after validation failure | `SDR-012`, `SDR-011` | `rollback-on-post-deploy-failure` job in [main-workflow.yml](../../../.github/workflows/main-workflow.yml), [remote-rollback.sh](../../../deployment/remote-rollback.sh), Swarm rollback settings in [docker-compose.swarm.yml](../../../deployment/docker-compose.swarm.yml)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Deployment alert and CODEOWNERS notification evidence | `SDR-011`, `SDR-012`, `SDR-009`, `SDR-010` | `notify-deployment` job in [main-workflow.yml](../../../.github/workflows/main-workflow.yml), [issue list screenshot](images/deployment-notification-issue-list.png), [issue details screenshot](images/deployment-notification-issue-details.png)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Production Prometheus monitoring | `NFR-010` | [Prometheus Config](../../../deployment/observability/prometheus/prometheus.yml), [Alerts Config](../../../deployment/observability/prometheus/rules/alerts.yml), [Grafana Config Updated](../../../deployment/observability/grafana/dashboards/desofs-overview.json)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Grafana logging and observability integration | `NFR-011` | Placeholder: add Grafana dashboard/log evidence when complete.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Automated volume backups | `NFR-012` | [Backup Script](../../../.github/scripts/backup/backup.sh)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Structured application logging | `NFR-013` | Placeholder: add logging configuration and parsed log evidence when complete.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| API HTTP semantics and method hardening | `NFR-014`, `SDR-014`, ASVS V4 | [SecurityConfig](../../../backend/src/main/java/com/desofs/project/config/SecurityConfig.java), [DocumentController](../../../backend/src/main/java/com/desofs/project/document/controller/DocumentController.java), [DocumentDownload](../../../backend/src/main/java/com/desofs/project/document/services/DocumentDownload.java), and [ApiHttpSemanticsIT](../../../backend/src/test/java/com/desofs/project/document/controller/ApiHttpSemanticsIT.java).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Domain validation value objects for user and department | `SR-021` | Placeholder: add value object classes, mapper updates, and test evidence when complete.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | Domain validation value objects for document and audit | `SR-022`, `SR-008`, `SR-010` | [DocumentMetadata](../../../backend/src/main/java/com/desofs/project/document/model/DocumentMetadata.java), [AuditFields](../../../backend/src/main/java/com/desofs/project/audit/model/AuditFields.java), mapper hydration in [DocumentPersistenceMapper](../../../backend/src/main/java/com/desofs/project/document/mapper/DocumentPersistenceMapper.java) and [AuditPersistenceMapper](../../../backend/src/main/java/com/desofs/project/audit/mapper/AuditPersistenceMapper.java), invalid-object tests in [DocumentTest](../../../backend/src/test/java/com/desofs/project/document/model/DocumentTest.java), [AuditLogTest](../../../backend/src/test/java/com/desofs/project/audit/model/AuditLogTest.java), [DocumentPersistenceMapperTest](../../../backend/src/test/java/com/desofs/project/document/mapper/DocumentPersistenceMapperTest.java), and [AuditPersistenceMapperTest](../../../backend/src/test/java/com/desofs/project/audit/mapper/AuditPersistenceMapperTest.java). |
-| PDF upload validation and malicious content inspection | `SDR-014`, `SR-022`, security hardening | [DocumentUploadValidationService](../../../backend/src/main/java/com/desofs/project/document/services/DocumentUploadValidationService.java), configurable allowlist in [application.yml](../../../backend/src/main/resources/application.yml), upload flow integration in [DocumentService](../../../backend/src/main/java/com/desofs/project/document/services/DocumentService.java), and validation tests in [DocumentUploadValidationServiceTest](../../../backend/src/test/java/com/desofs/project/document/services/DocumentUploadValidationServiceTest.java) and [DocumentControllerIT](../../../backend/src/test/java/com/desofs/project/document/controller/DocumentControllerIT.java). |
-| Encoding and search-pattern sanitization hardening | `SR-023`, `SDR-014`, ASVS V1 | [DocumentController](../../../backend/src/main/java/com/desofs/project/document/controller/DocumentController.java), [LikePatternEscaper](../../../backend/src/main/java/com/desofs/project/shared/persistence/LikePatternEscaper.java), [DocumentRepositoryImpl](../../../backend/src/main/java/com/desofs/project/document/repositories/DocumentRepositoryImpl.java), [DepartmentRepositoryImpl](../../../backend/src/main/java/com/desofs/project/department/repositories/DepartmentRepositoryImpl.java), [DocumentControllerTest](../../../backend/src/test/java/com/desofs/project/document/controller/DocumentControllerTest.java), [RepositoryImplDataJpaTest](../../../backend/src/test/java/com/desofs/project/repositories/RepositoryImplDataJpaTest.java), and [ASVS_5.0_Tracker.xlsx](ASVS_5.0_Tracker.xlsx). |
-| Additional security-focused tests | `SDR-014`, `SDR-008`, `NFR-014`, `SR-023` | [UserControllerIT](../../../backend/src/test/java/com/desofs/project/user/controller/UserControllerIT.java), [DepartmentControllerIT](../../../backend/src/test/java/com/desofs/project/department/controller/DepartmentControllerIT.java), [DocumentControllerIT](../../../backend/src/test/java/com/desofs/project/document/controller/DocumentControllerIT.java), [ApiHttpSemanticsIT](../../../backend/src/test/java/com/desofs/project/document/controller/ApiHttpSemanticsIT.java), [DocumentControllerTest](../../../backend/src/test/java/com/desofs/project/document/controller/DocumentControllerTest.java), [DocumentServiceTest](../../../backend/src/test/java/com/desofs/project/document/services/DocumentServiceTest.java), [RepositoryImplDataJpaTest](../../../backend/src/test/java/com/desofs/project/repositories/RepositoryImplDataJpaTest.java), and passing Maven/Failsafe test evidence. |
+| PDF upload validation and malicious content inspection | `SDR-014`, `SR-022`, security hardening | [DocumentUploadValidationService](../../../backend/src/main/java/com/desofs/project/document/services/DocumentUploadValidationService.java), configurable allowlist in [application.yml](../../../backend/src/main/resources/application.yml), upload flow integration in [DocumentService](../../../backend/src/main/java/com/desofs/project/document/services/DocumentService.java), and validation tests in [DocumentUploadValidationServiceTest](../../../backend/src/test/java/com/desofs/project/document/services/DocumentUploadValidationServiceTest.java) and [DocumentControllerIT](../../../backend/src/test/java/com/desofs/project/document/controller/DocumentControllerIT.java).                                                                                                                                                                                                                                                                                              |
+| Encoding and search-pattern sanitization hardening | `SR-023`, `SDR-014`, ASVS V1 | [DocumentController](../../../backend/src/main/java/com/desofs/project/document/controller/DocumentController.java), [LikePatternEscaper](../../../backend/src/main/java/com/desofs/project/shared/persistence/LikePatternEscaper.java), [DocumentRepositoryImpl](../../../backend/src/main/java/com/desofs/project/document/repositories/DocumentRepositoryImpl.java), [DepartmentRepositoryImpl](../../../backend/src/main/java/com/desofs/project/department/repositories/DepartmentRepositoryImpl.java), [DocumentControllerTest](../../../backend/src/test/java/com/desofs/project/document/controller/DocumentControllerTest.java), [RepositoryImplDataJpaTest](../../../backend/src/test/java/com/desofs/project/repositories/RepositoryImplDataJpaTest.java), and [ASVS_5.0_Tracker.xlsx](ASVS_5.0_Tracker.xlsx).                                                                                                                                                                    |
+| Additional security-focused tests | `SDR-014`, `SDR-008`, `NFR-014`, `SR-023` | [UserControllerIT](../../../backend/src/test/java/com/desofs/project/user/controller/UserControllerIT.java), [DepartmentControllerIT](../../../backend/src/test/java/com/desofs/project/department/controller/DepartmentControllerIT.java), [DocumentControllerIT](../../../backend/src/test/java/com/desofs/project/document/controller/DocumentControllerIT.java), [ApiHttpSemanticsIT](../../../backend/src/test/java/com/desofs/project/document/controller/ApiHttpSemanticsIT.java), [DocumentControllerTest](../../../backend/src/test/java/com/desofs/project/document/controller/DocumentControllerTest.java), [DocumentServiceTest](../../../backend/src/test/java/com/desofs/project/document/services/DocumentServiceTest.java), [RepositoryImplDataJpaTest](../../../backend/src/test/java/com/desofs/project/repositories/RepositoryImplDataJpaTest.java), and passing Maven/Failsafe test evidence.                                                                            |
 
 ## 5. Current Consolidated Evidence
 
@@ -136,7 +143,7 @@ The deployment path also keeps a rollout-level safety net in `remote-deploy.sh`:
 
 Acceptance status: a post-deploy validation failure triggers rollback in the same workflow run through `rollback-on-post-deploy-failure`. The rollback outcome is recorded in the workflow logs and reflected in the deployment notification issue.
 
-### Deployment Notification Evidence
+#### Deployment Notification Evidence
 
 The `notify-deployment` job creates a GitHub Issue after deployment status is computed. The issue records the deployment version, image reference, result, failure reason when applicable, workflow run URL, CODEOWNERS reviewer mentions, and assignees for individual CODEOWNERS users.
 
@@ -146,7 +153,7 @@ The `notify-deployment` job creates a GitHub Issue after deployment status is co
 
 ### SDR-013 - Engineering Guidelines Updates
 
-`SDR-013` is implemented through the Sprint 2 updates to [guidelines.md](guidelines.md). The goal was to make local 
+`SDR-013` is implemented through the Sprint 2 updates to [guidelines.md](guidelines.md). The goal was to make local
 secure-development checks easy for a new developer to reproduce before opening a pull request.
 
 The updated guidelines document:
@@ -157,13 +164,13 @@ The updated guidelines document:
 - local OWASP Dependency-Check execution with `NVD_API_KEY`;
 - generated report locations under `backend/target`;
 - the rule that High or Critical dependency findings are blocking unless an exception is documented and approved;
-- local testing expectations for security-relevant changes, including negative-path cases such as `401`, `403`, forbidden 
-object access, and invalid input.
+- local testing expectations for security-relevant changes, including negative-path cases such as `401`, `403`, forbidden
+  object access, and invalid input.
 
-Project impact: developers can catch static-analysis issues, dependency vulnerabilities, and missing security tests 
+Project impact: developers can catch static-analysis issues, dependency vulnerabilities, and missing security tests
 earlier, reducing failed CI runs and keeping local development aligned with the mandatory pipeline gates.
 
-Acceptance status: the SonarLint and Dependency-Check setup steps are documented with the project identifiers and commands 
+Acceptance status: the SonarLint and Dependency-Check setup steps are documented with the project identifiers and commands
 needed for a new developer to follow them.
 
 ### SR-021 - Domain Validation Value Objects For User And Department
@@ -199,7 +206,7 @@ Local validation evidence collected during Sprint 2:
 
 Acceptance status: invalid document and audit domain objects are rejected before persistence-facing domain objects are returned to services.
 
-### PDF Upload Validation And Security Inspection
+### SR-017 - PDF Upload Validation And Security Inspection
 
 The document upload path now enforces two checks before a file is stored:
 
@@ -264,16 +271,75 @@ Acceptance status: response-header encoding and search-pattern escaping are impl
 - department create/update/delete authorization denial paths;
 - document object-level authorization denial for replace, delete, list, and direct download flows.
 
-
-
 Acceptance status: the Sprint 2 security-focused tests pass locally and provide direct evidence for the `NFR-014`, `SR-023`, `SDR-008`, ASVS V1, ASVS V4, and deny-path authorization updates.
 
-## 6. Sprint 2 Placeholders For Remaining Evidence
+### NFR-012 - Automated Volume Backups
 
-- `NFR-010 Production Prometheus monitoring`: add Prometheus deployment evidence, scrape target evidence, and dashboard/screenshot references.
-- `NFR-011 Grafana logging and observability integration`: add Grafana provisioning evidence, dashboard exports, and logs/metrics screenshots.
-- `NFR-012 Automated volume backups`: add backup script references, schedule configuration, and restore verification output.
-- `NFR-013 Structured application logging`: add logging configuration references and evidence that logs are parseable by the observability stack.
+`NFR-012` is implemented through a backup and restore system for PostgreSQL, Redis, and Docker volumes. The system ensures critical data can be recovered in case of failure.
+
+- **Backup Execution**: Backups are performed using `/scripts/backup.sh`, which runs automatically via a daily cron job at 02:00 or can be executed manually.
+- **Backup Storage Locations**:
+    - PostgreSQL: `/backups/postgres/`
+    - Redis: `/backups/redis/`
+    - Docker Volumes: `/backups/volumes/`
+    - Logs: `/backups/logs/backup.log`
+- **Retention Policy**: Backups older than 7 days are automatically deleted using cleanup commands.
+- **Restore Procedures**: Documented for PostgreSQL, Redis, and Docker volumes, with validation steps to ensure data integrity and application functionality.
+
+#### Local Validation Evidence Collected During Sprint 2:
+- Manual execution of `/scripts/backup.sh` successfully created timestamped backups.
+- Restore procedures were tested in staging, verifying:
+    - PostgreSQL tables and data integrity.
+    - Redis functionality for authentication and rate limiting.
+    - Docker volume restoration and file accessibility.
+- Logs confirmed successful backup and restore operations.
+
+**Acceptance Status**: The backup system is operational, with automated scheduling, manual execution, and validated restore procedures.
+
+### NFR-010 - Production Prometheus Monitoring
+
+`NFR-010` is implemented through the deployment of Prometheus for monitoring application, database, and infrastructure metrics. The configuration ensures comprehensive observability and alerting for production systems.
+
+- **Prometheus Configuration**:
+    - `prometheus.yml`:
+        - Global scrape interval: 15 seconds.
+        - Scrape targets:
+            - `desofs-app`: `/actuator/prometheus` at `app:9090`.
+            - `postgres`: `postgres-exporter:9187`.
+            - `node`: `node-exporter:9100`.
+        - Rule files: `/etc/prometheus/rules/*.yml`.
+
+- **Alerting Rules**:
+    - `alerts.yml` defines critical and warning alerts, including:
+        - **ApplicationDown**: Triggers if `desofs-app` is unreachable for more than 1 minute.
+        - **HighResponseTime**: Alerts when the 95th percentile response time exceeds 1 second for 5 minutes.
+        - **HighJvmMemoryUsage**: Alerts if JVM heap memory usage exceeds 90% for 5 minutes.
+        - **PostgresDown**: Triggers if `postgres-exporter` is unreachable for more than 1 minute.
+        - **PostgresConnectionsHigh**: Alerts when PostgreSQL connection usage exceeds 80% for 5 minutes.
+        - **NodeDown**: Triggers if `node-exporter` is unreachable for more than 1 minute.
+        - **HighCPUUsage**: Alerts when CPU usage exceeds 80% for 5 minutes.
+        - **LowAvailableMemory**: Alerts if available memory falls below 10% for 5 minutes.
+        - **DiskSpaceLow**: Triggers when disk space falls below 10% for 10 minutes.
+
+- **Grafana Dashboard Updates**:
+    - Added panels for PostgreSQL and host metrics:
+        - **PostgreSQL**:
+            - `Postgres Up`: Monitors the availability of the PostgreSQL exporter.
+            - `Active Connections`: Tracks the number of active database connections.
+            - `DB Size`: Displays the size of the database.
+            - `Cache Hit Ratio`: Shows the cache hit ratio for PostgreSQL.
+            - `Transactions`: Monitors commit and rollback rates.
+        - **Host Metrics**:
+            - `Host Up`: Monitors the availability of the node exporter.
+            - `CPU Usage`: Tracks CPU usage percentage.
+            - `Memory Usage`: Displays memory usage in bytes.
+
+#### Local Validation Evidence Collected During Sprint 2:
+- Prometheus successfully scraped metrics from all configured targets.
+- Alerts triggered correctly during simulated failure scenarios.
+- Grafana dashboards displayed real-time metrics for application, database, and host systems.
+
+**Acceptance Status**: Prometheus monitoring is operational, with validated metrics collection, alerting, and visualization through Grafana.
 
 ## 7. Sprint 2 Handoff Priorities
 
