@@ -88,7 +88,7 @@ The current Sprint 2 delivery covers:
 | Domain validation value objects for document and audit | `SR-022`, `SR-008`, `SR-010` | [DocumentMetadata](../../../backend/src/main/java/com/desofs/project/document/model/DocumentMetadata.java), [AuditFields](../../../backend/src/main/java/com/desofs/project/audit/model/AuditFields.java), mapper hydration in [DocumentPersistenceMapper](../../../backend/src/main/java/com/desofs/project/document/mapper/DocumentPersistenceMapper.java) and [AuditPersistenceMapper](../../../backend/src/main/java/com/desofs/project/audit/mapper/AuditPersistenceMapper.java), invalid-object tests in [DocumentTest](../../../backend/src/test/java/com/desofs/project/document/model/DocumentTest.java), [AuditLogTest](../../../backend/src/test/java/com/desofs/project/audit/model/AuditLogTest.java), [DocumentPersistenceMapperTest](../../../backend/src/test/java/com/desofs/project/document/mapper/DocumentPersistenceMapperTest.java), and [AuditPersistenceMapperTest](../../../backend/src/test/java/com/desofs/project/audit/mapper/AuditPersistenceMapperTest.java). |
 | PDF upload validation and malicious content inspection | `SDR-014`, `SR-022`, security hardening | [DocumentUploadValidationService](../../../backend/src/main/java/com/desofs/project/document/services/DocumentUploadValidationService.java), configurable allowlist in [application.yml](../../../backend/src/main/resources/application.yml), upload flow integration in [DocumentService](../../../backend/src/main/java/com/desofs/project/document/services/DocumentService.java), and validation tests in [DocumentUploadValidationServiceTest](../../../backend/src/test/java/com/desofs/project/document/services/DocumentUploadValidationServiceTest.java) and [DocumentControllerIT](../../../backend/src/test/java/com/desofs/project/document/controller/DocumentControllerIT.java). |
 | Encoding and search-pattern sanitization hardening | `SR-023`, `SDR-014`, ASVS V1 | [DocumentController](../../../backend/src/main/java/com/desofs/project/document/controller/DocumentController.java), [LikePatternEscaper](../../../backend/src/main/java/com/desofs/project/shared/persistence/LikePatternEscaper.java), [DocumentRepositoryImpl](../../../backend/src/main/java/com/desofs/project/document/repositories/DocumentRepositoryImpl.java), [DepartmentRepositoryImpl](../../../backend/src/main/java/com/desofs/project/department/repositories/DepartmentRepositoryImpl.java), [DocumentControllerTest](../../../backend/src/test/java/com/desofs/project/document/controller/DocumentControllerTest.java), [RepositoryImplDataJpaTest](../../../backend/src/test/java/com/desofs/project/repositories/RepositoryImplDataJpaTest.java), and [ASVS_5.0_Tracker.xlsx](ASVS_5.0_Tracker.xlsx). |
-| Additional security-focused tests | `SDR-014`, `SDR-008`, `NFR-014`, `SR-023` | [ApiHttpSemanticsIT](../../../backend/src/test/java/com/desofs/project/document/controller/ApiHttpSemanticsIT.java), [DocumentControllerTest](../../../backend/src/test/java/com/desofs/project/document/controller/DocumentControllerTest.java), [DocumentServiceTest](../../../backend/src/test/java/com/desofs/project/document/services/DocumentServiceTest.java), [RepositoryImplDataJpaTest](../../../backend/src/test/java/com/desofs/project/repositories/RepositoryImplDataJpaTest.java), and passing Maven test evidence. |
+| Additional security-focused tests | `SDR-014`, `SDR-008`, `NFR-014`, `SR-023` | [UserControllerIT](../../../backend/src/test/java/com/desofs/project/user/controller/UserControllerIT.java), [DepartmentControllerIT](../../../backend/src/test/java/com/desofs/project/department/controller/DepartmentControllerIT.java), [DocumentControllerIT](../../../backend/src/test/java/com/desofs/project/document/controller/DocumentControllerIT.java), [ApiHttpSemanticsIT](../../../backend/src/test/java/com/desofs/project/document/controller/ApiHttpSemanticsIT.java), [DocumentControllerTest](../../../backend/src/test/java/com/desofs/project/document/controller/DocumentControllerTest.java), [DocumentServiceTest](../../../backend/src/test/java/com/desofs/project/document/services/DocumentServiceTest.java), [RepositoryImplDataJpaTest](../../../backend/src/test/java/com/desofs/project/repositories/RepositoryImplDataJpaTest.java), and passing Maven/Failsafe test evidence. |
 
 ## 5. Current Consolidated Evidence
 
@@ -166,6 +166,24 @@ earlier, reducing failed CI runs and keeping local development aligned with the 
 Acceptance status: the SonarLint and Dependency-Check setup steps are documented with the project identifiers and commands 
 needed for a new developer to follow them.
 
+### SR-021 - Domain Validation Value Objects For User And Department
+
+`SR-021` is implemented through domain value objects for user identity fields and department attributes:
+
+- `Username` validates required usernames, trims input, enforces the 3 to 50 character range, and rejects control characters.
+- `EmailAddress` validates required email addresses, trims input, enforces the 100 character limit, and requires a valid email format.
+- `Password` validates required passwords, trims input, and enforces the 255 character limit used by persistence.
+- `DepartmentName` validates required department names, trims input, enforces the 100 character limit, and rejects invalid blank values before persistence.
+- `DepartmentDescription` treats the description as optional, but rejects blank present values and enforces the 1000 character limit.
+- `UserPersistenceMapper` and `DepartmentPersistenceMapper` hydrate user and department value objects when loading database entities into domain models, so invalid persisted rows are rejected at the domain boundary instead of silently flowing through services.
+
+Local validation evidence collected during Sprint 2:
+
+- `UserTest` covers valid normalized values, null/blank rejection, invalid email formats, and upper length limits for username, email, and password.
+- `DepartmentTest` covers valid normalized values, optional description handling, null/blank rejection, and upper length limits for department name and description.
+
+Acceptance status: invalid user and department domain objects are rejected by value objects, and persistence mappers continue to hydrate valid domain objects with repository-assigned identifiers.
+
 ### SR-022 - Domain Validation Value Objects For Document And Audit
 
 `SR-022` is implemented through domain value objects for document metadata and audit fields:
@@ -234,20 +252,21 @@ Acceptance status: response-header encoding and search-pattern escaping are impl
 
 ### SDR-014 - Additional Security-Focused Tests
 
-`SDR-014` is completed for the Sprint 2 ASVS V1/V4 changes. The added and updated tests cover:
+`SDR-014` is completed for the Sprint 2 ASVS V1/V4 changes and additional deny-path scenarios. The added and updated tests cover:
 
 - safe download response headers and stored download content types;
 - JSON and ProblemDetail media type behavior;
 - blocked unsupported HTTP methods;
 - literal handling of SQL `LIKE` metacharacters in document and department search filters;
-- service propagation of download metadata used by the controller.
+- service propagation of download metadata used by the controller;
+- user directory RBAC denial for non-admin users;
+- cross-user profile update denial;
+- department create/update/delete authorization denial paths;
+- document object-level authorization denial for replace, delete, list, and direct download flows.
 
-Local validation evidence collected during Sprint 2:
 
-- `mvn -q -f backend/pom.xml "-Dtest=DocumentControllerTest,DocumentServiceTest,RepositoryImplDataJpaTest,ApiHttpSemanticsIT" test` passed.
-- `mvn -q -f backend/pom.xml test` passed.
 
-Acceptance status: the Sprint 2 security-focused tests pass locally and provide direct evidence for the `NFR-014`, `SR-023`, ASVS V1, and ASVS V4 updates.
+Acceptance status: the Sprint 2 security-focused tests pass locally and provide direct evidence for the `NFR-014`, `SR-023`, `SDR-008`, ASVS V1, ASVS V4, and deny-path authorization updates.
 
 ## 6. Sprint 2 Placeholders For Remaining Evidence
 
@@ -255,7 +274,6 @@ Acceptance status: the Sprint 2 security-focused tests pass locally and provide 
 - `NFR-011 Grafana logging and observability integration`: add Grafana provisioning evidence, dashboard exports, and logs/metrics screenshots.
 - `NFR-012 Automated volume backups`: add backup script references, schedule configuration, and restore verification output.
 - `NFR-013 Structured application logging`: add logging configuration references and evidence that logs are parseable by the observability stack.
-- `SR-021 Domain validation value objects (User, Department)`: add implementation references and invalid-object test evidence.
 
 ## 7. Sprint 2 Handoff Priorities
 

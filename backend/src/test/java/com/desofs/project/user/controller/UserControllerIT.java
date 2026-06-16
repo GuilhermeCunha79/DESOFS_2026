@@ -88,6 +88,15 @@ class UserControllerIT {
     }
 
     @Test
+    void manager_CannotListUserDirectory() throws Exception {
+        String managerToken = jwtService.generateToken(toUserDetails(manager));
+
+        mockMvc.perform(get("/api/users/directory")
+                        .header("Authorization", "Bearer " + managerToken))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void admin_CanListAllUsersWithoutPagination() throws Exception {
         String adminToken = jwtService.generateToken(toUserDetails(admin));
 
@@ -168,6 +177,18 @@ class UserControllerIT {
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.type").value("about:validation-error"));
+    }
+
+    @Test
+    void user_CannotUpdateAnotherUser() throws Exception {
+        String userToken = jwtService.generateToken(toUserDetails(user));
+        UpdateUserRequest request = new UpdateUserRequest("manager_new@example.com");
+
+        mockMvc.perform(put("/api/users/" + manager.getId())
+                        .header("Authorization", "Bearer " + userToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isForbidden());
     }
 
     @Test
