@@ -1,5 +1,6 @@
 package com.desofs.project.department.dbSchema;
 
+import com.desofs.project.shared.validation.NotBlankIfPresent;
 import com.desofs.project.user.dbSchema.UserEntity;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
@@ -30,6 +31,8 @@ public class DepartmentEntity {
     @Column(name = "name", nullable = false, unique = true, length = 100)
     private String name;
 
+
+    @NotBlankIfPresent(message = "description must not be blank")
     @Size(max = 1000)
     @Column(name = "description", columnDefinition = "TEXT")
     private String description;

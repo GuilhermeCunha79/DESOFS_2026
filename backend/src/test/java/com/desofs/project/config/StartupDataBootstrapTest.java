@@ -48,22 +48,39 @@ class StartupDataBootstrapTest {
         when(userRepository.findAll()).thenAnswer(invocation -> List.copyOf(usersByUsername.values()));
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
             User user = invocation.getArgument(0);
-            if (user.getId() == null) {
-                user.setId(UUID.randomUUID());
-            }
-            usersByUsername.put(user.getUsername(), user);
-            return user;
+
+            User saved = User.builder()
+                    .id(user.getId() == null ? UUID.randomUUID() : user.getId())
+                    .username(user.getUsername())
+                    .email(user.getEmail())
+                    .password(user.getPassword())
+                    .role(user.getRole())
+                    .createdAt(user.getCreatedAt())
+                    .departments(user.getDepartments())
+                    .build();
+
+            usersByUsername.put(saved.getUsername(), saved);
+            return saved;
         });
 
         when(departmentRepository.findByName(anyString())).thenAnswer(invocation ->
                 Optional.ofNullable(departmentsByName.get(invocation.getArgument(0))));
         when(departmentRepository.save(any(Department.class))).thenAnswer(invocation -> {
             Department department = invocation.getArgument(0);
-            if (department.getId() == null) {
-                department.setId(UUID.randomUUID());
-            }
-            departmentsByName.put(department.getName(), department);
-            return department;
+
+            Department saved = Department.builder()
+                    .id(department.getId() == null ? UUID.randomUUID() : department.getId())
+                    .name(department.getName())
+                    .description(department.getDescription())
+                    .managers(department.getManagers())
+                    .createdBy(department.getCreatedBy())
+                    .updatedBy(department.getUpdatedBy())
+                    .createdAt(department.getCreatedAt())
+                    .updatedAt(department.getUpdatedAt())
+                    .build();
+
+            departmentsByName.put(saved.getName(), saved);
+            return saved;
         });
     }
 
