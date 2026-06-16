@@ -140,6 +140,39 @@ class UserTest {
     }
 
     @Test
+    void builder_WithEmailContainingWhitespace_RejectsUser() {
+        assertThatThrownBy(() -> User.builder()
+                .username("alice")
+                .email("alice @example.com")
+                .password("encoded-password")
+                .build())
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Email must be valid");
+    }
+
+    @Test
+    void builder_WithEmailContainingMultipleAtSigns_RejectsUser() {
+        assertThatThrownBy(() -> User.builder()
+                .username("alice")
+                .email("alice@@example.com")
+                .password("encoded-password")
+                .build())
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Email must be valid");
+    }
+
+    @Test
+    void builder_WithEmailDomainWithoutDot_RejectsUser() {
+        assertThatThrownBy(() -> User.builder()
+                .username("alice")
+                .email("alice@example")
+                .password("encoded-password")
+                .build())
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Email must be valid");
+    }
+
+    @Test
     void builder_WithMaximumLengthEmail_CreatesUser() {
         String email = "a".repeat(88) + "@example.com";
 
