@@ -65,11 +65,15 @@ public class DocumentPersistenceMapper {
         if (entity == null) {
             return null;
         }
-        return Department.builder()
+        Department.DepartmentBuilder builder = Department.builder()
                 .id(entity.getId())
-                .name(entity.getName())
-                .managers(toDomainManagerRefs(entity))
-                .build();
+                .managers(toDomainManagerRefs(entity));
+
+        if (entity.getName() != null) {
+            builder.name(entity.getName());
+        }
+
+        return builder.build();
     }
 
     private java.util.Set<User> toDomainManagerRefs(DepartmentEntity entity) {
