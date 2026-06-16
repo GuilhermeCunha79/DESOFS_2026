@@ -52,10 +52,6 @@ public class Department {
         return description == null ? null : description.value();
     }
 
-    public void setId(UUID id) {
-        this.id = id;
-    }
-
     public void setName(String name) {
         this.name = DepartmentName.of(name);
     }
@@ -68,9 +64,6 @@ public class Department {
         this.managers = managers == null ? new HashSet<>() : new HashSet<>(managers);
     }
 
-    public void setCreatedBy(UUID createdBy) {
-        this.createdBy = createdBy;
-    }
 
     public void setUpdatedBy(UUID updatedBy) {
         this.updatedBy = updatedBy;

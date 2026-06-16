@@ -4,7 +4,6 @@ import lombok.Builder;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import lombok.Setter;
 
 import java.time.LocalDateTime;
 import java.util.HashSet;
@@ -17,7 +16,6 @@ import com.desofs.project.department.model.Department;
 @EqualsAndHashCode
 @NoArgsConstructor
 public class User {
-    @Setter
     private UUID id;
     private Username username;
     private EmailAddress email;
