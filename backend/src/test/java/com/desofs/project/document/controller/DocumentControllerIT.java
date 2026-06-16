@@ -27,6 +27,7 @@ import java.util.Set;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -123,6 +124,35 @@ class DocumentControllerIT {
         mockMvc.perform(get("/api/documents/" + document.getId() + "/download")
                         .header("Authorization", "Bearer " + viewerToken))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void user_CannotReplaceOtherUsersDocument() throws Exception {
+        Document document = saveDocument("owner-replace-target.pdf", owner);
+        String viewerToken = jwtService.generateToken(toUserDetails(viewer));
+
+        mockMvc.perform(multipart("/api/documents/" + document.getId() + "/replace")
+                        .file(new MockMultipartFile("file", "replacement.pdf", "application/pdf", createPdfBytes(false)))
+                        .header("Authorization", "Bearer " + viewerToken)
+                        .with(request -> {
+                            request.setMethod("PUT");
+                            return request;
+                        }))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.type").value("about:access-denied"))
+                .andExpect(jsonPath("$.detail").value("Access denied"));
+    }
+
+    @Test
+    void user_CannotDeleteOtherUsersDocument() throws Exception {
+        Document document = saveDocument("owner-delete-target.pdf", owner);
+        String viewerToken = jwtService.generateToken(toUserDetails(viewer));
+
+        mockMvc.perform(delete("/api/documents/" + document.getId())
+                        .header("Authorization", "Bearer " + viewerToken))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.type").value("about:access-denied"))
+                .andExpect(jsonPath("$.detail").value("Access denied"));
     }
 
     @Test
@@ -362,6 +392,21 @@ class DocumentControllerIT {
                 .andExpect(jsonPath("$.content[0].id").value(visibleDocument.getId().toString()))
                 .andExpect(jsonPath("$.totalElements", is(1)))
                 .andExpect(jsonPath("$.totalPages", is(1)));
+    }
+
+    @Test
+    void manager_CannotDownloadDocumentFromUnrelatedDepartment() throws Exception {
+        User manager = saveUser("download_manager", Role.MANAGER);
+        Department unrelatedDepartment = saveDepartment("Download Unrelated Documents", owner, Set.of());
+        Document document = saveDocument("hidden-download.pdf", owner, unrelatedDepartment);
+
+        String managerToken = jwtService.generateToken(toUserDetails(manager));
+
+        mockMvc.perform(get("/api/documents/" + document.getId() + "/download")
+                        .header("Authorization", "Bearer " + managerToken))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.type").value("about:access-denied"))
+                .andExpect(jsonPath("$.detail").value("Access denied"));
     }
 
     @Test

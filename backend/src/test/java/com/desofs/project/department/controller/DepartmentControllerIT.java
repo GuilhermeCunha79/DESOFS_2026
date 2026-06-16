@@ -22,6 +22,7 @@ import java.util.Set;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -231,6 +232,20 @@ class DepartmentControllerIT {
     }
 
     @Test
+    void user_CannotCreateDepartment() throws Exception {
+        String userToken = jwtService.generateToken(toUserDetails(user));
+        DepartmentRequest request = new DepartmentRequest("Forbidden", "User cannot create departments", Set.of());
+
+        mockMvc.perform(post("/api/departments")
+                        .header("Authorization", "Bearer " + userToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.type").value("about:access-denied"))
+                .andExpect(jsonPath("$.detail").value("Access denied"));
+    }
+
+    @Test
     void manager_CannotUpdateDepartmentTheyDoNotManage() throws Exception {
         Department department = departmentRepository.save(Department.builder()
                 .name("Finance")
@@ -249,6 +264,25 @@ class DepartmentControllerIT {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(updateRequest)))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void manager_CannotDeleteDepartmentTheyDoNotManage() throws Exception {
+        Department department = departmentRepository.save(Department.builder()
+                .name("Legal")
+                .description("Legal Dept")
+                .createdBy(admin.getId())
+                .updatedBy(admin.getId())
+                .managers(Set.of(admin))
+                .build());
+
+        String managerToken = jwtService.generateToken(toUserDetails(manager));
+
+        mockMvc.perform(delete("/api/departments/" + department.getId())
+                        .header("Authorization", "Bearer " + managerToken))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.type").value("about:access-denied"))
+                .andExpect(jsonPath("$.detail").value("Access denied"));
     }
 
     private UserDetails toUserDetails(User user) {
