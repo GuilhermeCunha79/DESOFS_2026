@@ -5,7 +5,6 @@ import lombok.Builder;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import lombok.Setter;
 
 import java.time.LocalDateTime;
 import java.util.HashSet;
@@ -16,17 +15,13 @@ import java.util.UUID;
 @EqualsAndHashCode
 @NoArgsConstructor
 public class Department {
-    @Setter
     private UUID id;
     private DepartmentName name;
     private DepartmentDescription description;
     private Set<User> managers = new HashSet<>();
-    @Setter
     private UUID createdBy;
-    @Setter
     private UUID updatedBy;
     private LocalDateTime createdAt = LocalDateTime.now();
-    @Setter
     private LocalDateTime updatedAt;
 
     @Builder
@@ -57,6 +52,10 @@ public class Department {
         return description == null ? null : description.value();
     }
 
+    public void setId(UUID id) {
+        this.id = id;
+    }
+
     public void setName(String name) {
         this.name = DepartmentName.of(name);
     }
@@ -67,6 +66,18 @@ public class Department {
 
     public void setManagers(Set<User> managers) {
         this.managers = managers == null ? new HashSet<>() : new HashSet<>(managers);
+    }
+
+    public void setCreatedBy(UUID createdBy) {
+        this.createdBy = createdBy;
+    }
+
+    public void setUpdatedBy(UUID updatedBy) {
+        this.updatedBy = updatedBy;
+    }
+
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
     }
 
     public static class DepartmentBuilder {
