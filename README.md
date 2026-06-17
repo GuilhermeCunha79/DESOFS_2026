@@ -1,5 +1,5 @@
 
-# MEI DESOFS – Secure REST API
+# MEI DESOFS – Secure REST API - DocAudit
 
 Project for the course **Secure Software Development (DESOFS)**.
 
@@ -9,7 +9,7 @@ Develop a secure REST API following the SSDLC (Secure Software Development Life 
 
 ## What This App Is About
 
-This project is a secure document management backend.
+This project is a secure document management backend named DocAudit, built with Spring Boot.
 
 It allows users to register and authenticate, upload and manage documents, collaborate through departments, and keep an immutable audit trail of security-relevant actions.
 
