@@ -102,6 +102,11 @@ public class DocumentUploadValidationService {
         }
     }
 
+    /**
+     * Checks the PDF document catalog for any dangerous actions that could be executed when the document is opened.
+     * @param catalog
+     * @throws IOException
+     */
     private void assertNoDangerousCatalogActions(PDDocumentCatalog catalog) throws IOException {
         Object openAction = catalog.getOpenAction();
         if (openAction instanceof PDAction action && isDangerousAction(action.getCOSObject())) {
@@ -117,6 +122,10 @@ public class DocumentUploadValidationService {
         }
     }
 
+    /** 
+     * Checks the PDF document catalog for any dangerous names that could be used to execute JavaScript or launch external files.
+     * @param catalogDictionary
+     */
     private void assertNoDangerousNames(COSDictionary catalogDictionary) {
         COSBase namesBase = catalogDictionary.getDictionaryObject(COSName.NAMES);
         if (!(namesBase instanceof COSDictionary namesDictionary)) {
