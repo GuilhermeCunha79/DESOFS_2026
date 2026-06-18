@@ -277,7 +277,6 @@ jobs:
   sca-dependency-check:
     name: sca-dependency-check
     runs-on: ubuntu-latest
-    timeout-minutes: 20
 
     steps:
       - name: Checkout source

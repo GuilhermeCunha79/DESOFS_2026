@@ -277,10 +277,10 @@
                     <format>ALL</format>
                     <failBuildOnCVSS>9</failBuildOnCVSS>
                     <nvdApiKey>${env.NVD_API_KEY}</nvdApiKey>
-                    <nvdApiDelay>12000</nvdApiDelay>
+                    <nvdApiDelay>4000</nvdApiDelay>
                     <nvdMaxRetryCount>30</nvdMaxRetryCount>
                     <dataDirectory>${user.home}/.owasp/dependency-check-data</dataDirectory>
-                    <ossindexAnalyzerEnabled>false</ossindexAnalyzerEnabled>
+                    <ossIndexAnalyzerEnabled>false</ossIndexAnalyzerEnabled>
                 </configuration>
             </plugin>
         </plugins>
