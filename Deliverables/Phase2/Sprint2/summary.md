@@ -87,9 +87,9 @@ The current Sprint 2 delivery covers:
 | Automated rollback after validation failure | `SDR-012`, `SDR-011` | `rollback-on-post-deploy-failure` job in [main-workflow.yml](../../../.github/workflows/main-workflow.yml), [remote-rollback.sh](../../../deployment/remote-rollback.sh), Swarm rollback settings in [docker-compose.swarm.yml](../../../deployment/docker-compose.swarm.yml)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | Deployment alert and CODEOWNERS notification evidence | `SDR-011`, `SDR-012`, `SDR-009`, `SDR-010` | `notify-deployment` job in [main-workflow.yml](../../../.github/workflows/main-workflow.yml), [issue list screenshot](images/deployment-notification-issue-list.png), [issue details screenshot](images/deployment-notification-issue-details.png)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | Production Prometheus monitoring | `NFR-010` | [Prometheus Config](../../../deployment/observability/prometheus/prometheus.yml), [Alerts Config](../../../deployment/observability/prometheus/rules/alerts.yml), [Grafana Config Updated](../../../deployment/observability/grafana/dashboards/desofs-overview.json)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| Grafana logging and observability integration | `NFR-011` | Placeholder: add Grafana dashboard/log evidence when complete.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Grafana logging and observability integration | `NFR-011` | [Loki Config](../../../deployment/observability/loki/loki.yml), [Promtail Config](../../../deployment/observability/promtail/promtail.yml), [Grafana Provisioning](../../../deployment/observability/grafana/provisioning/), Loki and Promtail services in [docker-compose.swarm.yml](../../../deployment/docker-compose.swarm.yml), updated Grafana dashboards in [desofs-overview.json](../../../deployment/observability/grafana/dashboards/desofs-overview.json).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | Automated volume backups | `NFR-012` | [Backup Script](../../../.github/scripts/backup/backup.sh)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| Structured application logging | `NFR-013` | Placeholder: add logging configuration and parsed log evidence when complete.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Structured application logging | `NFR-013` | [logback-spring.xml](../../../backend/src/main/resources/logback-spring.xml), [RequestIdFilter](../../../backend/src/main/java/com/desofs/project/config/RequestIdFilter.java), JSON log parsing in [Promtail Config](../../../deployment/observability/promtail/promtail.yml), structured logging context in [DocumentService](../../../backend/src/main/java/com/desofs/project/document/services/DocumentService.java), [FileStorageService](../../../backend/src/main/java/com/desofs/project/infrastructure/filesystem/FileStorageService.java), and [application.yml](../../../backend/src/main/resources/application.yml) logging configuration.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | API HTTP semantics and method hardening | `NFR-014`, `SDR-014`, ASVS V4 | [SecurityConfig](../../../backend/src/main/java/com/desofs/project/config/SecurityConfig.java), [DocumentController](../../../backend/src/main/java/com/desofs/project/document/controller/DocumentController.java), [DocumentDownload](../../../backend/src/main/java/com/desofs/project/document/services/DocumentDownload.java), and [ApiHttpSemanticsIT](../../../backend/src/test/java/com/desofs/project/document/controller/ApiHttpSemanticsIT.java).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Domain validation value objects for user and department | `SR-021` | Placeholder: add value object classes, mapper updates, and test evidence when complete.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | Domain validation value objects for document and audit | `SR-022`, `SR-008`, `SR-010` | [DocumentMetadata](../../../backend/src/main/java/com/desofs/project/document/model/DocumentMetadata.java), [AuditFields](../../../backend/src/main/java/com/desofs/project/audit/model/AuditFields.java), mapper hydration in [DocumentPersistenceMapper](../../../backend/src/main/java/com/desofs/project/document/mapper/DocumentPersistenceMapper.java) and [AuditPersistenceMapper](../../../backend/src/main/java/com/desofs/project/audit/mapper/AuditPersistenceMapper.java), invalid-object tests in [DocumentTest](../../../backend/src/test/java/com/desofs/project/document/model/DocumentTest.java), [AuditLogTest](../../../backend/src/test/java/com/desofs/project/audit/model/AuditLogTest.java), [DocumentPersistenceMapperTest](../../../backend/src/test/java/com/desofs/project/document/mapper/DocumentPersistenceMapperTest.java), and [AuditPersistenceMapperTest](../../../backend/src/test/java/com/desofs/project/audit/mapper/AuditPersistenceMapperTest.java). |
@@ -340,6 +340,80 @@ Acceptance status: the Sprint 2 security-focused tests pass locally and provide 
 - Grafana dashboards displayed real-time metrics for application, database, and host systems.
 
 **Acceptance Status**: Prometheus monitoring is operational, with validated metrics collection, alerting, and visualization through Grafana.
+
+### NFR-011 - Grafana Logging and Observability Integration
+
+`NFR-011` is implemented through the deployment of Grafana with a complete logging and observability stack. The implementation ensures application logs are aggregated, indexed, and visualized alongside Prometheus metrics.
+
+- **Grafana Configuration**:
+    - Grafana is provisioned with Loki and Prometheus data sources.
+    - Provisioning files configure:
+        - `datasources.yml`: Registers Loki (for logs) and Prometheus (for metrics).
+        - `dashboards.yml`: Provides dashboard provisioning paths.
+    - The `desofs-overview.json` dashboard includes logging panels for:
+        - **Application Logs**: Displays structured logs from the application service.
+        - **Error Tracking**: Shows error-level logs and stack traces by request ID.
+        - **Request Tracing**: Allows filtering logs by request ID for distributed request tracking.
+
+- **Loki and Promtail Stack**:
+    - `loki:3100` stores logs in filesystem storage with a 24-hour retention period.
+    - `promtail:9080` scrapes container logs from Docker using the Docker SD (Service Discovery) configuration.
+    - Promtail extracts structured fields from JSON logs (level, logger, message, request_id, service) and forwards them to Loki.
+    - Volumes ensure persistent log storage at `/loki`.
+
+- **Docker Compose Integration**:
+    - `deployment/docker-compose.swarm.yml` defines services for `loki` and `promtail` with proper constraints and restart policies.
+    - Services are configured to run on the manager node with restart-on-failure strategies.
+    - Promtail mounts `/var/run/docker.sock` and `/var/lib/docker/containers` for real-time log collection from all containers.
+
+#### Local Validation Evidence Collected During Sprint 2:
+- Loki successfully ingested logs from the application.
+- Promtail correctly parsed JSON logs and extracted structured fields.
+- Grafana dashboards displayed application logs with request ID filtering and error tracking.
+- Log querying through Grafana's Loki explorer function returned expected results.
+
+**Acceptance Status**: Grafana logging and observability integration is operational, with Loki aggregating logs and Promtail shipping structured logs to Grafana for visualization and analysis.
+
+### NFR-013 - Structured Application Logging
+
+`NFR-013` is implemented through JSON-structured logging with request tracing and consistent field naming for integration with the logging stack.
+
+- **Structured Logging Configuration**:
+    - `logback-spring.xml` configures a JSON console appender using Logstash JSON encoder.
+    - All logs are emitted as JSON with consistent fields:
+        - `timestamp`: ISO 8601 format (`yyyy-MM-dd'T'HH:mm:ss.SSSXXX`).
+        - `level`: Log level (INFO, WARN, ERROR, DEBUG).
+        - `logger`: Logger class name.
+        - `thread`: Thread name handling the request.
+        - `message`: Log message.
+        - `request_id`: Unique request identifier from MDC (Mapped Diagnostic Context).
+        - `stack_trace`: Exception stack traces for error-level logs.
+        - `service`: Service name (`desofs-project`).
+
+- **Request ID and Distributed Tracing**:
+    - `RequestIdFilter` adds distributed tracing support:
+        - Generates a UUID for each request if `X-Request-Id` header is not provided.
+        - Sanitizes client-provided request IDs to prevent MDC injection attacks (max 64 chars, alphanumeric plus `._-`).
+        - Stores the request ID in MDC under the key `request_id`.
+        - Includes the request ID in response headers for client-side correlation.
+    - All logs within a request context automatically include the request ID, enabling full request tracing through distributed systems.
+
+- **Application Logging Integration**:
+    - Critical operations log with structured context:
+        - Document operations (upload, download, delete) log the document ID and actor.
+        - User operations (create, update, login) log the user ID and action.
+        - File system operations log path and operation type for security auditing.
+        - Rate limit events log IP address and rate limit status.
+    - The logging configuration is applied at application startup, ensuring all subsequent logs conform to the structured format.
+
+#### Local Validation Evidence Collected During Sprint 2:
+- `mvn clean package` successfully compiled with Logstash JSON encoder dependency.
+- Application logs emitted as valid JSON with all expected fields when running locally.
+- Request IDs were correctly injected into MDC and appeared in all logs for a single request.
+- Promtail successfully parsed the JSON logs and extracted structured fields for Grafana ingestion.
+- Logs were queryable in Grafana by request_id, service, level, and logger.
+
+**Acceptance Status**: Structured application logging is implemented and operational, with JSON-formatted logs, consistent field naming, and request ID correlation for end-to-end request tracing.
 
 ## 7. Sprint 2 Handoff Priorities
 
