@@ -21,7 +21,7 @@
         <java.version>17</java.version>
         <mapstruct.version>1.6.3</mapstruct.version>
         <bucket4j-spring-boot-starter.version>0.13.0</bucket4j-spring-boot-starter.version>
-        <bucket4j.version>8.14.0</bucket4j.version>
+        <bucket4j.version>8.19.0</bucket4j.version>
         <caffeine-jcache.version>3.2.4</caffeine-jcache.version>
         <logstash-logback-encoder.version>8.0</logstash-logback-encoder.version>
         <log4j2.version>2.26.0</log4j2.version>
